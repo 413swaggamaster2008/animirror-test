@@ -57,7 +57,7 @@ a,.saveLink{color:var(--accent);text-underline-offset:.2em}
 .primary{min-height:46px;color:var(--accent-ink);background:var(--accent);border-radius:12px;
  box-shadow:none;font-size:16px;padding:12px 21px}
 .primary:hover,.primary:focus-visible{color:var(--accent-ink);background:var(--accent);box-shadow:none;filter:brightness(.91)}
-.outline,.answer,input,select,textarea,.factor,.moduleCard,.profile,.friendComparison,.favoriteNotes{
+.outline,.answer,input,select,textarea,.factor,.moduleCard,.profile,.shortPortrait,.friendComparison,.favoriteNotes{
  border-color:var(--line);background:var(--card);color:var(--ink)}
 .outline{border-radius:12px;padding:10px 15px}
 .answer:hover,.chosen{background:var(--accent-soft);border-color:var(--accent)}
@@ -73,7 +73,9 @@ progress,.track{background:var(--card)}
 .moduleGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
 .moduleCard p{margin:6px 0 12px;font-size:14px}
 .moduleCard button{font-size:14px}
-.typeIdentity h3{margin-top:3px}
+.typeIdentity h3{margin:0;color:var(--accent);font-size:clamp(34px,6vw,58px);letter-spacing:.03em}
+.typeIdentity p{margin:8px 0 12px}
+.personalityTests .actions{gap:10px;margin:16px 0}
 #toast{width:max-content;max-width:calc(100% - 26px);background:var(--ink);color:var(--background)}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}

@@ -116,6 +116,19 @@ function deepDefinition(){
 function moduleCounts(test){
  return buildTestSession(test.ids,state.responses).alreadyAnswered.length
 }
+function personalityTestLinks(){
+ return `<section class="personalityTests" aria-label="Личностные тесты"><div class="actions">
+ <button class="outline" id="openPersonalityTypes">16 профилей личности</button>
+ <button class="outline" id="openArchetypes">12 архетипов</button></div></section>`
+}
+function wirePersonalityTestLinks(){
+ const open=id=>{
+  const test=assessmentDefinitions.find(candidate=>candidate.id===id)
+  return moduleCounts(test)===test.ids.length?showModuleResult(test):openModularTest(test)
+ }
+ $('openPersonalityTypes').onclick=()=>open('personality-types')
+ $('openArchetypes').onclick=()=>open('archetypes')
+}
 function assessmentTools(){
  return '<div class="actions"><button id="modCatalog" class="outline">Выбор тестов</button><button id="modProfile" class="outline">Мой профиль</button><button id="export" class="saveLink">Сохранить ответы</button></div>'
 }
@@ -139,7 +152,7 @@ function testCatalogMarkup(heading='Выбери тест'){
  <section class="matchSection"><h2>Тесты по тайтлам</h2>
  <div class="matchFilters"><label>Поиск по названию<input id="universeSearch" type="search" maxlength="160" placeholder="Токийский гуль"></label>
  <label>Тайтл<select id="universeChoice"></select></label></div>
- <label class="check"><input id="universeManga" type="checkbox" checked>Включать персонажей манги и первоисточников</label>
+ <label class="check"><input id="universeManga" type="checkbox" checked>Включать персонажей манги и манхвы</label>
  <p id="universeStatus" role="status"></p><button id="startUniverse" class="primary">Открыть тест по тайтлу</button></section>
  <section class="catalogSection"><h2>Жанры и бойцы</h2><div class="actions collectionButtons">${buttons([fightersPreset,...genrePresets])}</div></section>
  <section class="catalogSection"><h2>Кто ты из «дере»?</h2><div class="actions collectionButtons">${buttons(derePresets)}</div></section>
@@ -178,7 +191,7 @@ function wireTestCatalog(){
   const anime=filtered.filter(([key])=>animeTitles.has(key))
   const other=filtered.filter(([key])=>!animeTitles.has(key))
   const group=(label,titles)=>titles.length?`<optgroup label="${label}">${titles.map(([key,title])=>`<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')}</optgroup>`:''
-  choice.innerHTML=group('Аниме',anime)+group('Другие тайтлы',other)
+  choice.innerHTML=group('Аниме',anime)+group('Манга и манхва',other)
   choice.value=filtered.some(([key])=>key===previous)?previous:(anime[0]||other[0])?.[0]||''
   updateSummary()
  }
@@ -193,8 +206,10 @@ function openModularTest(test){
  index=-1
  const plan=buildTestSession(test.ids,state.responses,test.topAxes)
  const pending=plan.remainingIds.length
- show(`<section class="page"><h2>${escapeText(test.title)}</h2><p>В тесте ${plan.allIds.length} вопросов. Учтено из прошлых тестов: ${plan.alreadyAnswered.length}.</p>
- ${test.source?`<p><a href="${test.source}" target="_blank" rel="noopener noreferrer">Источник подборки Shikimori</a></p>`:''}
+ const questionWord={one:'вопрос',few:'вопроса',many:'вопросов'}[new Intl.PluralRules('ru').select(plan.allIds.length)]
+ show(`<section class="page"><h2>${escapeText(test.title)}</h2><p>В тесте ${plan.allIds.length} ${questionWord}. Учтено из прошлых тестов: ${plan.alreadyAnswered.length}.</p>
+ ${test.description?`<p>${escapeText(test.description)}</p>`:''}
+ ${test.source?`<p><a href="${escapeText(test.source)}" target="_blank" rel="noopener noreferrer">${escapeText(test.sourceLabel||'Источник подборки Shikimori')}</a></p>`:''}
  <div class="actions"><button id="modContinue" class="primary">${pending?'Ответить на оставшиеся · '+pending:'Показать результат'}</button>
  ${plan.alreadyAnswered.length?'<button id="modReplay" class="outline">Перепроверить все вопросы</button>':''}
  ${plan.reserveIds.length?'<button id="modReserve" class="outline">Уточнить · '+plan.reserveIds.length+'</button>':''}</div>
@@ -263,10 +278,12 @@ function showModuleResult(test){
  const local=test.dimensions?profile.map((p,k)=>test.dimensions.includes(k)?p:{value:null,confidence:0}):profile
  const known=local.filter(p=>p.value!==null).length
  show(`<section class="page wide"><h2>${escapeText(test.title)}</h2>
+ ${ipip?personalityTestLinks():''}
  ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local)}
- ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт характера.</p>'+matchFilters(test.universe):''}
+ ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,test.catalog):''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
+ if(ipip)wirePersonalityTestLinks()
  wireFriendComparison(()=>showModuleResult(test))
  if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:''})
  if(test.id==='ipip-express')$('modFullIpip').onclick=()=>openModularTest(testDefinitions.get('ipip-full'))
@@ -284,10 +301,10 @@ function showModularProfile(){
  show(`<section class="page wide"><h2>Мой профиль</h2><p>${answerCount} / ${questions.size} вопросов · ${Math.round(answerCount/questions.size*100)}%</p>
  <progress max="${questions.size}" value="${answerCount}" aria-label="Заполненность профиля"></progress>
  ${remainingIds.length?`<div class="actions"><button id="profileContinue" class="primary">Продолжить отвечать · ${remainingIds.length}</button></div>`:''}
+ ${personalityTestLinks()}
  ${detailedPersonality(profile)}
  ${known?'<details><summary>Все черты характера</summary>'+moduleTraitSummary(profile)+'</details>':''}
  ${ipip?'<h2>Большая пятёрка IPIP</h2>'+ipipModuleResult(ipip):'<p>Пройди «Большую пятёрку IPIP» для разбора по пяти факторам.</p>'}
- ${ipip?.id==='ipip-full'?'<details><summary>16 профилей личности</summary>'+personalityTypeReport(state.responses)+'</details>':''}
  <section><h2>Качество ответов</h2><div class="factorGrid">${profileCoverage(profile)}${responseStyleReport(state.responses)}</div>
  <button class="outline" id="openResponseStyle">${optionalAnsweredCount()===responseStyleIds.length?'Открыть шкалу самоописания':'Пройти шкалу самоописания · '+(responseStyleIds.length-optionalAnsweredCount())}</button></section>
  ${known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт.</p>'+matchFilters():''}
@@ -297,6 +314,7 @@ function showModularProfile(){
  <button class="outline" id="share">Поделиться сайтом</button><button class="outline" id="about">Как это работает</button>
  ${answerCount||optionalAnsweredCount()?'<button id="reset" class="muted">Начать заново</button>':''}</div>${assessmentTools()}</section></section>`)
  wireAssessmentTools()
+ wirePersonalityTestLinks()
  wireFriendComparison(showModularProfile)
  if(remainingIds.length)$('profileContinue').onclick=()=>walkModule(completionTest,remainingIds,0)
  for(const test of unfinished)$('profile-'+test.id).onclick=()=>openModularTest(test)

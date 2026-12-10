@@ -140,6 +140,7 @@ function result(){
  const {v,spread}=values(),favorites=readFavorites()
  const look=state.look||{},hasLook=Boolean(look.h||look.hair||look.eyes)
  show(`<section class="page wide results">${shortPortrait()}${favoriteNotes(favorites)}
+ ${personalityTestLinks()}
  <div class="resultJumps"><a href="#matches">Поиск персонажей</a><a href="#big-five">Большая пятёрка</a></div>
  ${portrait(v,spread)}
  ${friendComparisonMarkup()}
@@ -154,6 +155,7 @@ function result(){
  $('edit').onclick=appearance;$('reset').onclick=reset
  bindMatches(v,favorites)
  wireFriendComparison(result)
+ wirePersonalityTestLinks()
 }
 try{state=validateProgress(state)}catch{state={format:'AniMirror/2',answers:[],hiddenCharacters:[]};toast('Не удалось прочитать старые ответы. Можно загрузить файл JSON.')}
 setTheme(currentTheme,false)

@@ -1,5 +1,5 @@
 const favoriteFields=[
- ['works','Любимые произведения','Аниме, фильмы, сериалы, манга или манхва. Можно указать несколько, по одному на строку.'],
+ ['works','Любимые произведения','Аниме, манга или манхва. Можно указать несколько, по одному на строку.'],
  ['characters','Любимые персонажи','Имя героя или героини. Если хочешь, впиши через тире, чем он или она тебе близки.'],
  ['stories','Любимые истории','Какие сюжеты, темы или сцены тебе хочется пересматривать или перечитывать?'],
  ['activities','Любимые занятия','Что ты охотно делаешь в свободное время? Этот ответ дополняет твой портрет.']
@@ -103,7 +103,8 @@ const characterAliases=new Map([
 ])
 const wordKey=value=>normalizedName(value).split(' ').sort().join(' ')
 const characterKey=c=>c.isStage?[c.medium,c.show,c.id].join('|'):legacyCharacterKey(c)
-const allCharacters=[...cast,...mediaCast]
+const categoryLabels=new Map([['anime','Аниме'],['print','Манга и манхва']])
+const allCharacters=[...cast,...mediaCast].filter(c=>categoryLabels.has(c.medium))
 for(const c of allCharacters)c.characterGroup??=characterSlug(titleKey(c.show)+'|'+normalizedName(c.name))
 const legacyStageKeys=new Map([
  ['anime|Токийский гуль|Кэн Канэки',['ken-kaneki','sasaki-haise']],

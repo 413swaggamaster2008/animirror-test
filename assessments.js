@@ -37,7 +37,7 @@ const dereStyles=[
  ['genki','Гэнкидэрэ',[4,1,3,3,4,3,4,3],'Сближается через энергию, юмор и совместные занятия, легко увлекается обстановкой.']
 ]
 const assessmentDefinitions=[
- {id:'personality-types',title:'16 профилей личности',ids:fullIpipIds,description:'Четыре шкалы предпочтений и эмоциональная устойчивость по ответам IPIP.'},
+ {id:'personality-types',title:'16 профилей личности',ids:fullIpipIds,description:'Буквенный код в формате INTP или ENFP и расшифровка шкал по ответам IPIP.'},
  {id:'response-style',title:'Стиль самоописания · IPIP',ids:responseStyleIds,description:'Отдельная шкала склонности описывать себя социально одобряемым образом.'},
  {id:'archetypes',title:'12 архетипов',ids:axes.flatMap((_,i)=>[traitId(i,0),traitId(i,1)]),description:'Литературные роли по сочетаниям черт характера.'},
  {id:'dere-style',title:'Какой у тебя тип «дере»?',ids:dereDimensions.flatMap(i=>[traitId(i,0),traitId(i,1)]),description:'Как ты показываешь близость и реагируешь на дистанцию.'}
@@ -81,20 +81,24 @@ function detailedPersonality(profile){
  return content?'<section class="profileAnalysis"><h2>Разбор личности</h2><div class="factorGrid">'+content+'</div></section>':''
 }
 const typePairs=[
- [0,'Энергия','Спокойный круг','Активное общение'],
- [4,'Интерес','Конкретика','Исследование идей'],
- [1,'Взаимодействие','Дистанция','Сотрудничество'],
- [2,'Организация','Гибкость','Структура']
+ [0,'Энергия','I','E','Спокойный круг','Активное общение'],
+ [4,'Интерес','S','N','Конкретика','Исследование идей'],
+ [1,'Взаимодействие','T','F','Дистанция','Сотрудничество'],
+ [2,'Организация','P','J','Гибкость','Структура']
 ]
 function personalityTypeReport(bank){
  const answers=ipipOrder.map(i=>bank['ipip:'+i])
  if(answers.some(value=>!Number.isInteger(value)||value<0||value>4))return '<p>Заверши Большую пятёрку IPIP, чтобы открыть профиль.</p>'
  const scores=ipipScores(answers)
- const directions=typePairs.map(([factor,label,low,high])=>({label,low,high,value:scores[factor]}))
+ const directions=typePairs.map(([factor,label,lowCode,highCode,low,high])=>({label,lowCode,highCode,low,high,value:scores[factor]}))
+ const code=directions.map(({lowCode,highCode,value})=>value<30?lowCode:value>30?highCode:'X').join('')
+ const mixed=directions.filter(({value})=>value>=27&&value<=33).map(({lowCode,highCode})=>lowCode+'/'+highCode)
  const poles=directions.map(({low,high,value})=>value<27?low:value>33?high:'смешанная ориентация')
- return '<div class="typeIdentity"><p>Твой профиль</p><h3>'+poles.join(' · ')+'</h3></div><div class="factorGrid">'+directions.map(({label,low,high,value})=>
-  '<article class="factor"><h3>'+label+'</h3><b>'+value+' / 50</b><p>'+low+' — '+high+'</p><meter min="10" max="50" value="'+value+'" aria-label="'+label+'"></meter></article>').join('')+
-  '<article class="factor"><h3>Эмоциональная устойчивость</h3><b>'+scores[3]+' / 50</b><p>Отдельная шкала, которая дополняет четыре предпочтения.</p></article></div><p>Четыре непрерывные шкалы IPIP описаны в формате 16 сочетаний. Близкие к середине значения остаются смешанными. Результат представляет авторскую интерпретацию IPIP.</p>'
+ return `<div class="typeIdentity"><p>Ориентировочный тип по IPIP</p><h3>${code}</h3><p>${poles.join(' · ')}</p>
+ ${mixed.length?`<p>Близко к середине — ${mixed.join(', ')}.${code.includes('X')?' X в коде означает ровно 30 баллов.':''}</p>`:''}</div><div class="factorGrid">`+
+  directions.map(({label,lowCode,highCode,low,high,value})=>`<article class="factor"><h3>${label} · ${lowCode}/${highCode}</h3><b>${value} / 50</b><p>${lowCode} — ${low.toLowerCase()}<br>${highCode} — ${high.toLowerCase()}</p><meter min="10" max="50" value="${value}" aria-label="${label}"></meter></article>`).join('')+
+  `<article class="factor"><h3>Эмоциональная устойчивость</h3><b>${scores[3]} / 50</b><p>Дополнительная шкала без буквы в коде.</p></article></div>
+  <details><summary>Как получился код</summary><p>Код приблизительно сопоставляет четыре шкалы IPIP с обозначениями MBTI. Для каждой позиции берётся направление относительно 30 баллов. Диапазон 27–33 отмечает смешанный результат. T/F здесь оценивается косвенно, по шкале доброжелательности.</p><p><a href="https://doi.org/10.1111/j.1467-6494.1989.tb00759.x" target="_blank" rel="noopener noreferrer">Исследование связи шкал</a></p></details>`
 }
 function archetypeReport(profile){
  const scores=Object.entries(archetypes).map(([name,dimensions])=>{

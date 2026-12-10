@@ -105,7 +105,21 @@ const collectionPresets=[
  {id:'theme:growth',kind:'theme',title:'Сильное развитие характера',questionCount:18,allowMultipleStagesInTop:false,
   filter:c=>c.characterTags.includes('growth'),source:contestSources.growth},
  {id:'theme:mentors',kind:'theme',title:'Наставники и учителя',questionCount:16,allowMultipleStagesInTop:false,
-  filter:c=>c.characterTags.includes('mentor'),source:contestSources.mentor}
+  filter:c=>c.characterTags.includes('mentor'),source:contestSources.mentor},
+ {id:'theme:aura-farmers',kind:'theme',title:'Кто ты из аура-фармеров?',questionCount:22,
+  dimensions:[0,3,5,6,7,8,9,13,14],scenarios:[2,5,8,12],
+  description:'Посмотри, с кем из тир-листа у тебя схожи самообладание, манера держаться и отношение к вниманию.',
+  filter:c=>auraCharacterIds.has(c.id),source:'https://shikimori.io/tierlists/1281-tir-list-aura-farmerov',sourceLabel:'Тир-лист на Shikimori'},
+ {id:'theme:akatsuki',kind:'theme',title:'Кто ты из Акацуки?',questionCount:20,universe:titleKey('Наруто'),
+  dimensions:[3,5,6,8,10,13,15,19],scenarios:[5,9,11,15],
+  description:'Сравнение с участниками, основателями и бывшими членами Акацуки. Дзюдзо Бива включён по аниме.',
+  filter:(c,meta)=>meta.titleKey===titleKey('Наруто')&&akatsukiNames.has(c.name),
+  source:'https://shikimori.io/animes/z1735-naruto-shippuuden/characters',sourceLabel:'Персонажи «Наруто» на Shikimori'},
+ {id:'theme:aogiri',kind:'theme',title:'Кто ты из Древа Аогири?',questionCount:22,universe:titleKey('Токийский гуль'),
+  dimensions:[3,5,6,8,9,10,15,17,19],scenarios:[0,5,6,11],
+  description:'Подбор среди членов и бывших участников Аогири по сюжету манги «Токийский гуль».',
+  filter:(c,meta)=>meta.titleKey===titleKey('Токийский гуль')&&aogiriNames.has(c.name),
+  source:'https://tokyoghoul.fandom.com/wiki/Aogiri_Tree',sourceLabel:'Состав Древа Аогири'}
 ]
 const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'genre',title,questionCount:16,
  filter:(c,meta)=>c.medium==='anime'&&meta.tags.includes(id)}))
@@ -140,5 +154,8 @@ function getCollectionCharacters(preset,includeManga=true){
 function prepareCollectionTest(preset,includeManga=true){
  const catalog=getCollectionCharacters(preset,includeManga)
  if(!catalog.length)return null
- return {...preset,catalog,ids:selectUniverseQuestionPool(catalog,preset.questionCount),topAxes:universeAxes(catalog)}
+ const ids=preset.scenarios?
+  [...preset.dimensions.flatMap(axis=>[traitId(axis,0),traitId(axis,1)]),...preset.scenarios.map(sceneId)]:
+  selectUniverseQuestionPool(catalog,preset.questionCount)
+ return {...preset,catalog,ids,topAxes:preset.dimensions||universeAxes(catalog)}
 }

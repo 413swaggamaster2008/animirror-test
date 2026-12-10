@@ -1,5 +1,3 @@
-const mediaCategories=[['anime','Аниме'],['film','Фильмы'],['tv','Сериалы'],['game','Игры'],['print','Манга и манхва']]
-const categoryLabels=new Map(mediaCategories)
 const animeTitles=new Map(cast.map(c=>[titleKey(c.show),c.show]))
 const animeChoices=[...animeTitles].sort((a,b)=>a[1].localeCompare(b[1],'ru'))
 const relatedTitles=new Map()
@@ -45,9 +43,10 @@ function visibleMatches(scores,{category='',anime='',search='',showHidden=false,
   .slice(0,maxMatches).map(({c})=>c)
 }
 
-function matchFilters(universe){
- const categoryOptions=mediaCategories.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
- const animeOptions=animeChoices.map(([key,title])=>
+function matchFilters(universe,catalog=allCharacters){
+ const categoryOptions=[...categoryLabels].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
+ const titles=new Set(catalog.filter(c=>c.medium==='anime').map(c=>titleKey(c.show)))
+ const animeOptions=animeChoices.filter(([key])=>titles.has(key)).map(([key,title])=>
   `<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')
  return `<section class="matchSection" id="matches"><h2>Совпадения с персонажами</h2>
   <div class="matchFilters">
@@ -83,7 +82,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe=''}={})
  const calculate=()=>profile?rankPartialProfile(profile,catalog,favorites):rank(v,state.use,catalog,favorites)
  let scores=calculate(),shown=[]
  function draw(){
-  const hidden=state.hiddenCharacters
+  const hidden=state.hiddenCharacters.filter(key=>charactersByKey.has(key))
   $('hiddenControl').hidden=!hidden.length
   $('hiddenCount').textContent='('+hidden.length+')'
   if(!hidden.length)showHidden.checked=false
