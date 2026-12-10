@@ -19,7 +19,14 @@ const kanekiArcs=[
  show:tokyoGhoul,canonSource:'manga',medium:'anime',v:[...profile.replaceAll(' ','')].map(Number),bio,source,f:false,image:''
 }))
 const legacyKaneki=cast.findIndex(c=>c.show===tokyoGhoul&&c.name==='Кэн Канэки')
-if(legacyKaneki!==-1)cast.splice(legacyKaneki,1,...kanekiArcs)
+if(legacyKaneki!==-1){
+ const [anteiku,afterYamori,haise,king]=kanekiArcs
+ const kaneki={...king,id:'ken-kaneki',arcLabel:'',canonLabel:'Tokyo Ghoul и Tokyo Ghoul:re',source:tokyoVolumes,
+  v:king.v.map((value,i)=>Math.round((anteiku.v[i]+afterYamori.v[i]+value)/3)),
+  bio:'Внимателен к близким и часто берёт их безопасность на себя. Под давлением замыкается и принимает рискованные решения, но со временем учится доверять друзьям и разделять ответственность.',
+  legacyNames:[...new Set([...anteiku.legacyNames,...afterYamori.legacyNames,...king.legacyNames])]}
+ cast.splice(legacyKaneki,1,kaneki,haise)
+}
 
 const tokyoNewCharacters=[
  ['koutarou-amon','Котаро Амон',false,'Следователь CCG','14421 33330 42100 02144',
@@ -65,5 +72,5 @@ for(const c of [...cast,...mediaCast]){
  c.source??=''
 }
 function characterTitle(c){
- return c.arcLabel?c.name+' · '+c.arcLabel:c.name
+ return c.name
 }

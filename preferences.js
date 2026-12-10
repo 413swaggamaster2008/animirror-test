@@ -60,6 +60,12 @@ const titleAliases=[
  ['Клинок, рассекающий демонов','Demon Slayer','Kimetsu no Yaiba','Клинок рассекающий демонов'],
  ['Магическая битва','Jujutsu Kaisen','Дзюдзюцу Кайсэн'],['Атака титанов','Attack on Titan','Shingeki no Kyojin','СНК'],
  ['Блич','Bleach'],['Наруто','Naruto','Naruto Shippuden','Наруто Ураганные хроники'],
+ ['Госпожа Кагуя','Кагуя-sama: В любви как на войне','Госпожа Кагуя: в любви как на войне','Kaguya-sama: Love Is War'],
+ ['Розовая пора моей школьной жизни — сплошной обман','Как и ожидалось, моя школьная романтическая жизнь не удалась','Oregairu','My Teen Romantic Comedy SNAFU','Yahari Ore no Seishun Love Comedy wa Machigatteiru'],
+ ['Эта фарфоровая кукла влюбилась','My Dress-Up Darling','Sono Bisque Doll wa Koi wo Suru'],
+ ['Этот глупый свин не понимает мечту девочки-зайки','Rascal Does Not Dream of Bunny Girl Senpai','Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai'],
+ ['Старшая школа DxD','High School DxD','Демоны старшей школы'],
+ ['Больше, чем пара, меньше, чем любовники','More than a Married Couple, but Not Lovers','Fuufu Ijou, Koibito Miman'],
  ['Токийский гуль','Tokyo Ghoul','Tokyo Ghoul:re','Токийский гуль:re','Токийский гуль: Перерождение','Tokyo Ghoul √A'],
  ['Стальной алхимик','Fullmetal Alchemist','Fullmetal Alchemist Brotherhood','Стальной алхимик: Братство'],
  ['Сага о Винланде','Vinland Saga'],['Монстр','Monster']
@@ -83,15 +89,21 @@ const characterAliases=new Map([
  ['Наруто Узумаки',['Naruto Uzumaki','Наруто Удзумаки']],['Сатору Годзё',['Satoru Gojo','Годжо Сатору']],
  ['Минэнэ Урю',['Minene Uryuu','Minene Uryu','Минене Урю']],['Ару Акисэ',['Aru Akise']],
  ['Мэари Саотомэ',['Mary Saotome','Мэри Саотомэ','Мэари Саотоме']],['Кирари Момобами',['Kirari Momobami']],
- ['Нико Нияма',['Nico Niiyama','Niko Niiyama']],['Рёта Судзуи',['Ryota Suzui','Рёта Сузуи']]
+ ['Нико Нияма',['Nico Niiyama','Niko Niiyama']],['Рёта Судзуи',['Ryota Suzui','Рёта Сузуи']],
+ ['Юкино Юкиносита',['Юкино Юкиношита','Yukino Yukinoshita']],['Марин Китагава',['Marin Kitagawa']],
+ ['Маи Сакурадзима',['Май Сакурадзима','Mai Sakurajima']],['Ичиго Куросаки',['Ichigo Kurosaki']],
+ ['Орихимэ Иноуэ',['Orihime Inoue']]
 ])
 const wordKey=value=>normalizedName(value).split(' ').sort().join(' ')
 const characterKey=c=>c.isStage?[c.medium,c.show,c.id].join('|'):legacyCharacterKey(c)
 const allCharacters=[...cast,...mediaCast]
 for(const c of allCharacters)c.characterGroup??=characterSlug(titleKey(c.show)+'|'+normalizedName(c.name))
 const legacyStageKeys=new Map([
- ['anime|Токийский гуль|Кэн Канэки','ken-kaneki'],['anime|Берсерк|Гатс','guts'],['anime|Сага о Винланде|Торфинн','thorfinn']
-].map(([key,group])=>[key,allCharacters.filter(c=>c.characterGroup===group&&c.isStage).map(characterKey)]))
+ ['anime|Токийский гуль|Кэн Канэки',['ken-kaneki','sasaki-haise']],
+ ...['kaneki-anteiku','kaneki-white','kaneki-king'].map(id=>['anime|Токийский гуль|'+id,['ken-kaneki']]),
+ ...['guts-golden-age','guts-travelling'].map(id=>['anime|Берсерк|'+id,['Гатс']]),
+ ...['thorfinn-prologue','thorfinn-farm'].map(id=>['anime|Сага о Винланде|'+id,['Торфинн']])
+].map(([oldKey,targets])=>[oldKey,allCharacters.filter(c=>targets.includes(c.id)||targets.includes(c.name)&&c.show===oldKey.split('|')[1]).map(characterKey)]))
 const charactersByKey=new Map(allCharacters.map(c=>[characterKey(c),c]))
 const workNames=new Map(allCharacters.map(c=>[titleKey(c.show),c.show]))
 const workTerms=new Map(), nameTerms=new Map()

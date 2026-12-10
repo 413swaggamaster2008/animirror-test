@@ -146,7 +146,6 @@ const portraits=new Map([
 ["Сайтама",["https://shikimori.io/uploads/poster/characters/73935/main_alt-b79256c27464752d528380becec6aa05.jpeg","https://shikimori.io/characters/73935-saitama"]],
 ["Тацумаки",["https://shikimori.io/uploads/poster/characters/81929/main_alt-54377bf131015f2138fe72b3a56dff8c.jpeg","https://shikimori.io/characters/81929-tatsumaki"]],
 ["Генос",["https://shikimori.io/uploads/poster/characters/73979/main_alt-4e6bfb782db931130242cd55d0f78f28.jpeg","https://shikimori.io/characters/73979-genos"]],
-["Фубуки",["https://i0.wp.com/anitrendz.net/news/wp-content/uploads/2024/06/one-punch-man-hellish-blizzard-key-visual-1.jpg?resize=408%2C577&ssl=1","https://anitrendz.net/news/2024/06/07/one-punch-mans-latest-hero-visual-highlights-fubuki-hellish-blizzard/"]],
 ["Хаку",["https://shikimori.io/uploads/poster/characters/385/main_alt-e548e5dfc05a8b3bcd1920d7973005f5.jpeg","https://shikimori.io/characters/385-haku"]],
 ["Тихиро Огино",["https://shikimori.io/uploads/poster/characters/384/main_alt-1a7456bb2f7e58fc5912bb707b90ce3c.jpeg","https://shikimori.io/characters/384-chihiro-ogino"]],
 ["Аситака",["https://shikimori.io/uploads/poster/characters/2802/main_alt-8c28ceeddba5aec10990614ab10b7b69.jpeg","https://shikimori.io/characters/2802-ashitaka"]],
@@ -164,9 +163,36 @@ for(const c of cast){
  const [image='',source='']=portraits.get(c.id)||portraits.get(c.name)||[]
  Object.assign(c,{image,source})
 }
+
+const verifiedShikimoriPortraits=new Map([
+ ['rias-gremory',[50389,'50389-rias-gremory','11b5611d7c4731611dbbebcf405806d8']],
+ ['akari-watanabe',[180599,'180599-akari-watanabe','be2eb2083b5925e68b681b3bce50e25e']],
+ ['yoruichi-shihoin',[908,'908-yoruichi-shihouin','186353568ad3ecb67717bbf3bfab7a49']],
+ ['riruka-dokugamine',[39609,'39609-riruka-dokugamine','0a6b5af8a6d53799428d7536017670da']],
+ ['ken-kaneki',[87275,'87275-ken-kaneki','43a73d953b9cd56be70377d560bb7acf']],
+ ['sasaki-haise',[115167,'z115167-haise-sasaki','d0d80c997098d968886b29c69f6eb689']],
+ ['character-19df1mc',[81931,'81931-fubuki','58053e53748d93b4b76d8c5ade1f719f']]
+])
+
+function applyPortraits(characters,localPortraits){
+ for(const c of characters){
+  const confirmed=verifiedShikimoriPortraits.get(c.id)
+  if(confirmed){
+   const [id,slug,poster]=confirmed
+   c.image='https://shikimori.io/uploads/poster/characters/'+id+'/main_alt-'+poster+'.jpeg'
+   c.portraitSource='https://shikimori.io/characters/'+slug
+  }
+  if(Object.hasOwn(localPortraits,c.id)){
+   c.gallery=localPortraits[c.id]
+   c.image=c.gallery[0].image
+  }
+ }
+}
+
 function photo(c,first){
- if(!c.image)return `<span class="portrait" aria-hidden="true"><span class="initial">${c.name[0]}</span></span>`
- return `<span class="portrait"><img alt="Портрет — ${c.name}" loading="${first?'eager':'lazy'}" decoding="async" referrerpolicy="no-referrer" src="${c.image}" onerror="backupPortrait(this)"><span hidden class="initial">${c.name[0]}</span></span>`
+ const name=escapeText(c.name),initial=escapeText(c.name[0])
+ if(!c.image)return `<span class="portrait" aria-hidden="true"><span class="initial">${initial}</span></span>`
+ return `<span class="portrait"><img alt="Портрет — ${name}" loading="${first?'eager':'lazy'}" decoding="async" referrerpolicy="no-referrer" src="${escapeText(c.image)}" onerror="backupPortrait(this)"><span hidden class="initial">${initial}</span></span>`
 }
 const backupCache=new Map()
 let queue=Promise.resolve()
@@ -192,15 +218,56 @@ async function backupPortrait(img){
  img.onload=()=>{
   img.hidden=false
   img.nextElementSibling.hidden=true
-  const links=img.closest('details').querySelectorAll('.credit a')
-  links[0].href=src
-  links[1].href='https://myanimelist.net/character/'+id
-  links[1].textContent='MyAnimeList'
+  const creditBlock=img.closest('details')?.querySelector('.credit')
+  const imageLink=creditBlock?.querySelector('[data-portrait-link]')
+  const sourceLink=creditBlock?.querySelector('[data-portrait-source]')
+  if(imageLink)imageLink.href=src
+  if(sourceLink){
+   sourceLink.href='https://myanimelist.net/character/'+id
+   sourceLink.textContent='MyAnimeList'
+  }
  }
  img.src=src
 }
 function credit(c){
- if(!c.source)return '<small class="credit">Источник уточняется</small>'
- const site=c.source.includes('shikimori.io')?'Shikimori':c.source.includes('imdb.com')?'IMDb':c.source.includes('ngnl.jp')?'No Game No Life':c.source.includes('animeclick.it')?'AnimeClick':new URL(c.source).hostname.replace(/^www\./,'')
- return `<div class="credit">${c.image?`<a href="${c.image}" target="_blank" rel="noopener noreferrer">Открыть портрет</a> · `:""}<a href="${c.source}" target="_blank" rel="noopener noreferrer">${c.image?site:"Найти портрет и описание"}</a></div>`
+ const source=c.gallery?.length?c.source:c.portraitSource||c.source
+ if(!source&&!c.image)return '<small class="credit">Источник уточняется</small>'
+ const site=source?new URL(source).hostname.replace(/^www\./,''):''
+ const label=({'shikimori.io':'Shikimori','imdb.com':'IMDb','ngnl.jp':'No Game No Life','animeclick.it':'AnimeClick'})[site]||site
+ const link=(url,text,data='')=>`<a ${data} href="${escapeText(url)}" target="_blank" rel="noopener noreferrer">${escapeText(text)}</a>`
+ const links=[]
+ if(c.image)links.push(link(c.image,'Открыть портрет','data-portrait-link'))
+ if(source)links.push(link(source,c.image?label:'Найти портрет и описание','data-portrait-source'))
+ if(c.canonLabel&&c.source&&c.source!==source)links.push(link(c.source,'Первоисточник'))
+ return `<div class="credit">${links.join(' · ')}</div>`
+}
+
+function portraitGallery(c,index){
+ const images=c.gallery||[]
+ if(!images.length)return ''
+ const first=images[0]
+ const controls=images.length>1?`<div class="portraitNav">
+  <button type="button" class="outline" data-gallery-step="-1" aria-label="Предыдущий кадр">‹</button>
+  <span data-gallery-position aria-live="polite">1 из ${images.length}</span>
+  <button type="button" class="outline" data-gallery-step="1" aria-label="Следующий кадр">›</button>
+ </div>`:''
+ return `<figure class="portraitGallery" data-gallery="${index}" data-frame="0">
+  <img src="${escapeText(first.image)}" alt="${escapeText(c.name)}" loading="lazy" decoding="async">
+  ${controls}
+  <figcaption><a data-gallery-source${first.source?' href="'+escapeText(first.source)+'"':' hidden'} target="_blank" rel="noopener noreferrer">Кадр в Pinterest</a></figcaption>
+ </figure>`
+}
+
+function movePortraitGallery(button,shown){
+ const gallery=button.closest('[data-gallery]')
+ const c=shown[Number(gallery.dataset.gallery)]
+ const frames=c.gallery
+ const index=(Number(gallery.dataset.frame)+Number(button.dataset.galleryStep)+frames.length)%frames.length
+ const frame=frames[index],link=gallery.querySelector('[data-gallery-source]')
+ gallery.dataset.frame=index
+ gallery.querySelector('img').src=frame.image
+ gallery.querySelector('[data-gallery-position]').textContent=(index+1)+' из '+frames.length
+ link.hidden=!frame.source
+ if(frame.source)link.href=frame.source
+ else link.removeAttribute('href')
 }

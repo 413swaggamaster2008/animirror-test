@@ -67,14 +67,14 @@ for(const [id,show,name,f,arcLabel,profile,bio,legacyNames] of cultAdditions){
  cast.push({id,show,name,f,arcLabel,legacyNames,bio,canonSource,canonLabel,source,medium:'anime',image:'',
   v:[...profile.replaceAll(' ','')].map(Number)})
 }
-for(const [id,show,name,characterGroup,arcLabel,canonLabel,profile,bio] of growthEditions){
- const [canonSource,,source]=canonEditions[show]
- cast.push({id,show,name,f:false,characterGroup,isStage:true,arcLabel,canonSource,canonLabel,bio,source,
-  medium:'anime',image:'',legacyNames:[name,characterGroup],v:[...profile.replaceAll(' ','')].map(Number)})
-}
-for(const name of ['Гатс','Торфинн']){
- const old=cast.findIndex(c=>c.name===name&&!c.isStage)
- if(old!==-1)cast.splice(old,1)
+for(const name of new Set(growthEditions.map(edition=>edition[2]))){
+ const c=cast.find(person=>person.name===name)
+ if(!c)continue
+ const editions=growthEditions.filter(edition=>edition[2]===name)
+ const [canonSource,canonLabel,source]=canonEditions[c.show]
+ const profiles=editions.map(edition=>[...edition[6].replaceAll(' ','')].map(Number))
+ Object.assign(c,{canonSource,canonLabel,source,legacyNames:editions.map(edition=>name+' '+edition[4]),
+  bio:editions.map(edition=>edition[7]).join(' '),v:profiles[0].map((value,i)=>Math.round((value+profiles[1][i])/2))})
 }
 for(const c of cast){
  if(c.show==='Берсерк'&&['Гриффит','Каска'].includes(c.name)){

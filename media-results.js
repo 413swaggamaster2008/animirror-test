@@ -65,10 +65,10 @@ function matchCard(c,i,v,hidden,related=[]){
  const info=credit(c)
  const reason=c.bonus?' · Учтено в порядке выдачи: любимое':''
  const canon=c.canonLabel?'<small>Первоисточник · '+escapeText(c.canonLabel)+'</small>':''
- const alternatives=related.length?'<p><b>Другие этапы</b><br>'+related.map(arc=>escapeText(characterTitle(arc))+' · '+Math.round(arc.score)+'%').join('<br>')+'</p>':''
+ const alternatives=related.length?'<p><b>Другой профиль личности</b><br>'+related.map(profile=>escapeText(characterTitle(profile))+' · '+Math.round(profile.score)+'%').join('<br>')+'</p>':''
  return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person">${escapeText(characterTitle(c))}<small>${c.show} · ${categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
  ${canon}
- ${info}<p>${c.bio}</p><b>Больше всего общего</b>
+ ${portraitGallery(c,i)}${info}<p>${c.bio}</p><b>Больше всего общего</b>
  <p>${closest.slice(0,3).map(k=>axes[k][0]+' ('+Math.round(v[k]*25)+'% у тебя, '+c.v[k]*25+'% у персонажа)').join(' · ')}</p>
  ${different===undefined?'':`<b>Главное различие</b><p>${axes[different][0]} — у тебя ${Math.round(v[different]*25)}%, у персонажа ${25*c.v[different]}%.</p>`}
  ${alternatives}
@@ -102,6 +102,8 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe=''}={})
  anime.onchange=()=>{category.value=anime.value?'anime':category.value;draw()}
  search.oninput=showHidden.onchange=draw
  list.onclick=e=>{
+  const galleryButton=e.target.closest('[data-gallery-step]')
+  if(galleryButton){movePortraitGallery(galleryButton,shown);return}
   const button=e.target.closest('[data-visibility]')
   const c=button&&shown[Number(button.dataset.visibility)]
   if(!c)return

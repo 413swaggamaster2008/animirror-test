@@ -81,3 +81,8 @@ progress{display:block;width:100%;height:8px;margin:8px 0 18px;accent-color:var(
 .friendDuo>div{border-top:1px solid var(--line);padding:10px 0}
 #friendUrl{width:100%;margin-bottom:4px}
 @media(max-width:680px){.matchFilters{grid-template-columns:1fr}}
+.portraitGallery{width:min(100%,20rem);margin:1rem 0}
+.portraitGallery img{display:block;width:100%;height:auto;max-height:24rem;object-fit:contain;object-position:center;background:rgba(127,127,127,.08);border-radius:.7rem}
+.portraitNav{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:.5rem 0}
+.portraitNav button{min-width:2.75rem;min-height:2.75rem;padding:.2rem .7rem;font-size:1.4rem}
+.portraitGallery figcaption{font-size:.875rem}
