@@ -43,6 +43,21 @@ const themeByTitle=new Map([
  ['Врата Штейна',['psychology','science_fiction']],['Психопаспорт',['psychology','mystery']],
  ['Сага о Винланде',['drama','historical']],['Человек-бензопила',['dark_fantasy','action']]
 ].map(([title,tags])=>[titleKey(title),tags]))
+const genreCollections=[
+ ['action','Экшен',['Магическая битва','Блич','Гуррен-Лаганн','Стальной алхимик','Наруто','Акудама Драйв','Человек-бензопила','Атака титанов','Клинок, рассекающий демонов','Боец Баки','Кайдзю номер восемь']],
+ ['romance','Романтика',['ТораДора!','Хоримия','Кланнад','Нана','Райский поцелуй','Эта фарфоровая кукла влюбилась','Твоя апрельская ложь','Больше, чем пара, меньше, чем любовники','Этот глупый свин не понимает мечту девочки-зайки']],
+ ['fantasy','Фэнтези',['Берсерк','Фрирен','Подземелье вкусностей','Клеймор','Без игры нет жизни','Сейлор Мун','Принцесса Мононоке','Бездомный бог','О моём перерождении в слизь']],
+ ['science_fiction','Научная фантастика',['Врата Штейна','Ковбой Бибоп','Эрго Прокси','Эксперименты Лэйн','Евангелион','Психопаспорт','Киберпанк: Бегущие по краю','86','Код Гиас']],
+ ['horror','Хоррор и мистика',['Усопшие','Когда плачут цикады','Ангел кровопролития','Вампир Ди','Эльфийская песнь','Иная','Яйцо ангела','Идеальная грусть','Токийский гуль']],
+ ['sports','Спорт',['Баскетбол Куроко','Волейбол!!','Синяя тюрьма','Боец Баки','Slam Dunk','Кэнган Асура']],
+ ['slice_of_life','Повседневность',['Адзуманга Дайо','Кэйон!','Хёка','Одинокий рокер!','У Коми проблемы с общением','Тетрадь дружбы Нацумэ','Крутой учитель Онидзука']]
+]
+for(const [id,,titles] of genreCollections){
+ for(const title of titles){
+  const key=titleKey(title)
+  themeByTitle.set(key,[...new Set([...(themeByTitle.get(key)||[]),id])])
+ }
+}
 const UNIVERSE_META=new Map([...workNames].map(([key,title])=>[key,{
  titleKey:key,displayTitle:title,eras:[],isCult:false,hasBadAnimeAdaptation:adaptationFlag.has(key),
  tags:themeByTitle.get(key)||[],contestSources:[]
@@ -92,6 +107,26 @@ const collectionPresets=[
  {id:'theme:mentors',kind:'theme',title:'Наставники и учителя',questionCount:16,allowMultipleStagesInTop:false,
   filter:c=>c.characterTags.includes('mentor'),source:contestSources.mentor}
 ]
+const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'genre',title,questionCount:16,
+ filter:(c,meta)=>c.medium==='anime'&&meta.tags.includes(id)}))
+const fighterWorks=new Set(['Боец Баки','Кэнган Асура','Драгонболл','Магическая битва','Клинок, рассекающий демонов','Блич','Клеймор','Ю Ю Хакушо'].map(titleKey))
+const dereCollection='https://shikimori.io/collections/3256-interaktiv-lyubimye-personazhi-po-arhetipam'
+const dereRosters=[
+ ['tsun','цундере',['Аска Лэнгли','Тайга Айсака','Курису Макисэ','Рин Тосака','Кагуя Синомия','Рирука Докугаминэ']],
+ ['dere','дередере',['Тору Хонда','Юи Юигахама','Марин Китагава','Орихимэ Иноуэ','Кофуку','Мицури Канродзи']],
+ ['kuu','куудере',['Рей Аянами','Юки Нагато','Канадэ Татибана','Юкино Юкиносита','Фрирен','Акаме']],
+ ['dan','дандере',['Сёко Коми','Савако Куронума','Хината Хюга','Футаба Сакура','Хитори Гото','Синдзю Инуи']],
+ ['yan','яндере',['Юно Гасай','Сато Мацузака','Котоноха Кацура','Убийца']],
+ ['hime','химэдэрэ',['Эрина Накири','Риас Гремори','Луиза Валльер','Сэна Касивадзаки','Кагуя Синомия']],
+ ['genki','гэнкидэрэ',['Томо Такино','Кофуку','Марин Китагава','Тика Фудзивара','Наруто Узумаки','Юи Хирасава']]
+]
+const derePresets=dereRosters.map(([id,label,names])=>{
+ const allowed=new Set(names.map(normalizedName))
+ return {id:'dere:'+id,kind:'dere',title:'Кто ты из '+label+'?',questionCount:14,source:dereCollection,
+  filter:c=>c.medium==='anime'&&allowed.has(normalizedName(c.name))}
+})
+const fightersPreset={id:'theme:fighters',kind:'theme',title:'Кто ты из бойцов?',questionCount:18,
+ filter:c=>c.medium==='anime'&&fighterWorks.has(titleKey(c.show))}
 function titlePreset(universe){
  return {
   id:'title:'+universe,kind:'title',universe,title:workNames.get(universe),questionCount:16,
@@ -104,6 +139,6 @@ function getCollectionCharacters(preset,includeManga=true){
 }
 function prepareCollectionTest(preset,includeManga=true){
  const catalog=getCollectionCharacters(preset,includeManga)
- if(catalog.length<(preset.kind==='title'?4:10))return null
+ if(!catalog.length)return null
  return {...preset,catalog,ids:selectUniverseQuestionPool(catalog,preset.questionCount),topAxes:universeAxes(catalog)}
 }

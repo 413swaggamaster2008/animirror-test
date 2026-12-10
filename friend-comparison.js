@@ -91,7 +91,7 @@ function friendShareButton(){
 function openFriendShare(){
  const location=window.location,vector=friendVector()
  if(!location||!/^https?:$/.test(location.protocol)){
-  modal('<h2>Сравнить себя с другом</h2><p>Открой сайт AniMirror в браузере по общему адресу, чтобы скопировать ссылку с профилем.</p>')
+  modal('<h2>Сравнить себя с другом</h2><p>Открой youknowitsme по общему адресу, чтобы скопировать ссылку с профилем.</p>')
   return
  }
  if(vector.some(value=>value===null)){

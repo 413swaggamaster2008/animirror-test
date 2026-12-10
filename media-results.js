@@ -66,7 +66,7 @@ function matchCard(c,i,v,hidden,related=[]){
  const reason=c.bonus?' · Учтено в порядке выдачи: любимое':''
  const canon=c.canonLabel?'<small>Первоисточник · '+escapeText(c.canonLabel)+'</small>':''
  const alternatives=related.length?'<p><b>Другой профиль личности</b><br>'+related.map(profile=>escapeText(characterTitle(profile))+' · '+Math.round(profile.score)+'%').join('<br>')+'</p>':''
- return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person">${escapeText(characterTitle(c))}<small>${c.show} · ${categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
+ return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person"><span class="personName">${escapeText(characterTitle(c))}</span><small>${escapeText(c.show)} · ${categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
  ${canon}
  ${portraitGallery(c,i)}${info}<p>${c.bio}</p><b>Больше всего общего</b>
  <p>${closest.slice(0,3).map(k=>axes[k][0]+' ('+Math.round(v[k]*25)+'% у тебя, '+c.v[k]*25+'% у персонажа)').join(' · ')}</p>

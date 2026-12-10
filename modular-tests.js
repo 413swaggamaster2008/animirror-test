@@ -1,4 +1,5 @@
 const questions=new Map()
+const optionalQuestions=new Map()
 const traitId=(axis,item)=>'anime:trait:'+axis+'-'+item
 const sceneId=i=>'anime:scene:'+i
 const followupId=i=>'anime:followup:'+i
@@ -31,20 +32,23 @@ testDefinitions.set('ipip-full',{id:'ipip-full',title:'Большая пятёр
 testDefinitions.set('ipip-express',{id:'ipip-express',title:'Большая пятёрка IPIP · Экспресс',ids:expressIpipIds})
 
 function validQuestionAnswer(id,n){
- const q=questions.get(id)
+ const q=questions.get(id)||optionalQuestions.get(id)
  if(!q||!Number.isInteger(n)||n<0)return false
- if(q.kind==='ipip')return n<=4
+ if(q.kind==='ipip'||q.kind==='response-style')return n<=4
  return n<=6||n>=10&&n<(q.kind==='scene'?14:15)
 }
 function answeredIds(bank=state.responses){
  return [...questions.keys()].filter(id=>validQuestionAnswer(id,bank?.[id]))
+}
+function optionalAnsweredCount(bank=state.responses){
+ return [...optionalQuestions.keys()].filter(id=>validQuestionAnswer(id,bank?.[id])).length
 }
 function computeProfileFromBank(bank){
  const buckets=axes.map(()=>[])
  for(const [id,n] of Object.entries(bank||{})){
   if(!validQuestionAnswer(id,n))continue
   const q=questions.get(id)
-  if(q.kind==='ipip')continue
+  if(!q||q.kind==='ipip')continue
   const legacy=n>=10,answer=legacy?n-10:n
   if(q.kind==='scene'){
    const codes=legacy?legacySceneKeys[q.scene][answer]:q.options[answer]?.[1]
@@ -121,49 +125,61 @@ function wireAssessmentTools(){
  $('export').onclick=exportAnswers
 }
 const defaultUniverses=['Токийский гуль','Наруто','Магическая битва','Атака титанов','Стальной алхимик','Ван-Пис','Человек-бензопила','Тетрадь смерти']
-function showTestCatalog(){
- index=-1
- const cards=[...testDefinitions.values()].filter(test=>test.id!=='ipip-express').map(test=>{
+function testCatalogMarkup(heading='Выбери тест'){
+ const cards=[...testDefinitions.values(),...assessmentDefinitions].filter(test=>test.id!=='ipip-express').map(test=>{
   const n=moduleCounts(test)
-  return `<article class="moduleCard"><h3>${test.title}</h3><span>${n} / ${test.ids.length}</span><progress max="${test.ids.length}" value="${n}" aria-label="Прогресс"></progress><button id="module-${test.id}" class="outline">${n===test.ids.length?'Открыть':'Выбрать'}</button>${test.id==='ipip-full'?'<button id="module-ipip-express" class="saveLink">Экспресс · 25</button>':''}</article>`
+  return `<article class="moduleCard"><h3>${test.title}</h3>${test.description?'<p>'+test.description+'</p>':''}<span>${n} / ${test.ids.length}</span><progress max="${test.ids.length}" value="${n}" aria-label="Прогресс"></progress><button id="module-${test.id}" class="outline">${n===test.ids.length?'Открыть':'Выбрать'}</button>${test.id==='ipip-full'?'<button id="module-ipip-express" class="saveLink">Экспресс · 25</button>':''}</article>`
  }).join('')
- const collectionCards=collectionPresets.map((preset,i)=>`<button class="outline" id="modPreset-${i}">${preset.title} · ${preset.questionCount}</button>`).join('')
- show(`<section class="page wide"><h2>Выбери тест</h2><p>Общий профиль · ${answeredIds().length} / ${questions.size} вопросов</p>
+ const buttons=presets=>presets.map(preset=>`<button class="outline" id="preset-${preset.id}">${preset.title}</button>`).join('')
+ const collectionCards=collectionPresets.map((preset,i)=>`<button class="outline" id="modPreset-${i}">${preset.title}</button>`).join('')
+ return `<h2>${heading}</h2><p>Общий профиль · ${answeredIds().length} / ${questions.size} вопросов</p>
+ <h3>Личностные и психологические тесты</h3>
  <div class="moduleGrid">${cards}</div>
  <button class="outline" id="startDeep">Глубокий тест</button>
- <section class="matchSection"><h2>Кто ты из конкретной истории?</h2>
+ <section class="matchSection"><h2>Тесты по тайтлам</h2>
  <div class="matchFilters"><label>Поиск по названию<input id="universeSearch" type="search" maxlength="160" placeholder="Токийский гуль"></label>
  <label>Тайтл<select id="universeChoice"></select></label></div>
  <label class="check"><input id="universeManga" type="checkbox" checked>Включать персонажей манги и первоисточников</label>
  <p id="universeStatus" role="status"></p><button id="startUniverse" class="primary">Открыть тест по тайтлу</button></section>
- <section><h2>Подборки</h2><div class="actions collectionButtons">${collectionCards}</div></section>
- ${assessmentTools()}<button id="load" class="saveLink">Загрузить ответы</button></section>`)
- for(const test of testDefinitions.values())$('module-'+test.id).onclick=()=>openModularTest(test)
+ <section class="catalogSection"><h2>Жанры и бойцы</h2><div class="actions collectionButtons">${buttons([fightersPreset,...genrePresets])}</div></section>
+ <section class="catalogSection"><h2>Кто ты из «дере»?</h2><div class="actions collectionButtons">${buttons(derePresets)}</div></section>
+ <section class="catalogSection"><h2>Подборки</h2><div class="actions collectionButtons">${collectionCards}</div></section>`
+}
+function showTestCatalog(){
+ index=-1
+ show('<section class="page wide">'+testCatalogMarkup()+'</section>')
+ wireTestCatalog()
+}
+function wireTestCatalog(){
+ for(const test of [...testDefinitions.values(),...assessmentDefinitions])$('module-'+test.id).onclick=()=>openModularTest(test)
  $('startDeep').onclick=()=>openModularTest(deepDefinition())
  collectionPresets.forEach((preset,i)=>{$('modPreset-'+i).onclick=()=>openModularTest(prepareCollectionTest(preset))})
- $('load').onclick=loadAnswers
- wireAssessmentTools()
+ for(const preset of [fightersPreset,...genrePresets,...derePresets])$('preset-'+preset.id).onclick=()=>openModularTest(prepareCollectionTest(preset))
  const choice=$('universeChoice'),search=$('universeSearch'),include=$('universeManga')
  const defaultKeys=new Map(defaultUniverses.map((title,i)=>[titleKey(title),i]))
  const choices=[...workNames].sort(([keyA,titleA],[keyB,titleB])=>
   (defaultKeys.get(keyA)??100)-(defaultKeys.get(keyB)??100)||titleA.localeCompare(titleB,'ru'))
+ const animeTitles=new Set(choices.filter(([key])=>rosterByTitle.get(key)?.some(c=>c.medium==='anime')).map(([key])=>key))
  const chosenTest=()=>choice.value?prepareCollectionTest(titlePreset(choice.value),include.checked):null
  function updateSummary(){
   const test=chosenTest()
   $('startUniverse').disabled=!test
-  if(!test){$('universeStatus').textContent='Подходящих тайтлов с четырьмя профилями пока нет.';return}
+  if(!test){$('universeStatus').textContent='По этому запросу нет тайтлов.';return}
   const remaining=buildTestSession(test.ids,state.responses).remainingIds.length
   const count=test.catalog.length
-  const scope=count>=8?'Полный состав':count<=5?'Короткий состав':'Состав'
-  $('universeStatus').textContent=scope+' · '+count+' профилей · '+(remaining?'Осталось вопросов: '+remaining:'Готов результат')
+  const scope=count===1?'Один герой в базе':count+' профилей в базе'
+  $('universeStatus').textContent=scope+' · '+(remaining?'Осталось вопросов: '+remaining:'Готов результат')
  }
  function updateTitles(){
   const query=normalizedName(search.value),previous=choice.value
   const filtered=choices.filter(([key,title])=>
    (!query||normalizedName(title).includes(query)||(relatedTitles.get(key)||[]).some(alias=>alias.includes(query)))&&
-   getUniverseCharacters(key,include.checked).length>=4)
-  choice.innerHTML=filtered.map(([key,title])=>`<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')
-  choice.value=filtered.some(([key])=>key===previous)?previous:filtered[0]?.[0]||''
+   getUniverseCharacters(key,include.checked).length>0)
+  const anime=filtered.filter(([key])=>animeTitles.has(key))
+  const other=filtered.filter(([key])=>!animeTitles.has(key))
+  const group=(label,titles)=>titles.length?`<optgroup label="${label}">${titles.map(([key,title])=>`<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')}</optgroup>`:''
+  choice.innerHTML=group('Аниме',anime)+group('Другие тайтлы',other)
+  choice.value=filtered.some(([key])=>key===previous)?previous:(anime[0]||other[0])?.[0]||''
   updateSummary()
  }
  search.oninput=include.onchange=updateTitles
@@ -189,29 +205,35 @@ function openModularTest(test){
  $('modBack').onclick=showTestCatalog
 }
 function walkModule(test,queue,i){
+ const completingProfile=test.id==='profile-completion'
  if(i===queue.length){
+  if(completingProfile)return showModularProfile()
   if(test.id==='deep'){
    const next=deepDefinition(),pending=buildTestSession(next.ids,state.responses).remainingIds
    if(pending.length)return walkModule(next,pending,0)
   }
   return showModuleResult(test)
  }
- const id=queue[i],q=questions.get(id),saved=state.responses[id]
+ const id=queue[i],q=questions.get(id)||optionalQuestions.get(id),saved=state.responses[id]
  const options=q.kind==='scene'?[...q.options.map(([label])=>label),'Ни один вариант не подходит']:
-  q.kind==='ipip'?ipipLabels:labels
+  q.kind==='ipip'||q.kind==='response-style'?ipipLabels:labels
  const selected=saved>=10?(q.kind==='scene'?saved-10:[0,1,3,5,6][saved-10]):saved
  show(`<section class="page"><div class="row"><small>${escapeText(test.title)}</small><b>${i+1} / ${queue.length}</b></div>
  <progress max="${queue.length}" value="${i}" aria-label="Прогресс"></progress><h2>${escapeText(q.text)}</h2>
  ${options.map((label,j)=>`<button class="answer ${selected===j?'chosen':''}"><b>${j+1}</b>${escapeText(label)}</button>`).join('')}
- <div class="actions"><button id="modPrev" class="outline">Назад</button><button id="modLeave" class="saveLink">К выбору тестов</button><button id="export" class="saveLink">Сохранить ответы</button></div></section>`)
+ <div class="actions"><button id="modPrev" class="outline">Назад</button><button id="modLeave" class="saveLink">${completingProfile?'К профилю':'К выбору тестов'}</button><button id="export" class="saveLink">Сохранить ответы</button></div></section>`)
  document.querySelectorAll('.answer').forEach((el,j)=>el.onclick=e=>{
   if(e?.detail>1)return
   state.responses[id]=j
   syncModularProgress()
   save();walkModule(test,queue,i+1)
  })
- $('modPrev').onclick=()=>i?walkModule(test,queue,i-1):openModularTest(test)
- $('modLeave').onclick=showTestCatalog
+ $('modPrev').onclick=()=>{
+  if(i)return walkModule(test,queue,i-1)
+  if(completingProfile)return showModularProfile()
+  openModularTest(test)
+ }
+ $('modLeave').onclick=completingProfile?showModularProfile:showTestCatalog
  $('export').onclick=exportAnswers
 }
 function ipipModuleResult(test){
@@ -236,21 +258,24 @@ function moduleTraitSummary(profile){
 }
 function showModuleResult(test){
  const profile=computeProfileFromBank(state.responses)
- const ipip=test.id.startsWith('ipip-')
+ const special=assessmentReport(test,profile)
+ const ipip=test.id.startsWith('ipip-'),showsMatches=!ipip&&special===null
  const local=test.dimensions?profile.map((p,k)=>test.dimensions.includes(k)?p:{value:null,confidence:0}):profile
  const known=local.filter(p=>p.value!==null).length
  show(`<section class="page wide"><h2>${escapeText(test.title)}</h2>
- ${ipip?ipipModuleResult(test):moduleTraitSummary(local)}
- ${ipip?'':known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт характера.</p>'+matchFilters(test.universe):''}
+ ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local)}
+ ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт характера.</p>'+matchFilters(test.universe):''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
  wireFriendComparison(()=>showModuleResult(test))
- if(!ipip&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:''})
+ if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:''})
  if(test.id==='ipip-express')$('modFullIpip').onclick=()=>openModularTest(testDefinitions.get('ipip-full'))
 }
 function showModularProfile(){
  index=-1
- const profile=computeProfileFromBank(state.responses),answerCount=answeredIds().length
+ const completionTest={id:'profile-completion',title:'Оставшиеся вопросы профиля',ids:[...questions.keys()]}
+ const {alreadyAnswered,remainingIds}=buildTestSession(completionTest.ids,state.responses)
+ const profile=computeProfileFromBank(state.responses),answerCount=alreadyAnswered.length
  const known=profile.filter(p=>p.value!==null).length
  const ipip=[...testDefinitions.values()].find(test=>test.id==='ipip-full'&&moduleCounts(test)===50)||
   [...testDefinitions.values()].find(test=>test.id==='ipip-express'&&moduleCounts(test)===25)
@@ -258,14 +283,32 @@ function showModularProfile(){
  const modules=unfinished.map(test=>`<button class="outline" id="profile-${test.id}">${test.title} · ${moduleCounts(test)} / ${test.ids.length}</button>`).join('')
  show(`<section class="page wide"><h2>Мой профиль</h2><p>${answerCount} / ${questions.size} вопросов · ${Math.round(answerCount/questions.size*100)}%</p>
  <progress max="${questions.size}" value="${answerCount}" aria-label="Заполненность профиля"></progress>
- ${moduleTraitSummary(profile)}
+ ${remainingIds.length?`<div class="actions"><button id="profileContinue" class="primary">Продолжить отвечать · ${remainingIds.length}</button></div>`:''}
+ ${detailedPersonality(profile)}
+ ${known?'<details><summary>Все черты характера</summary>'+moduleTraitSummary(profile)+'</details>':''}
  ${ipip?'<h2>Большая пятёрка IPIP</h2>'+ipipModuleResult(ipip):'<p>Пройди «Большую пятёрку IPIP» для разбора по пяти факторам.</p>'}
+ ${ipip?.id==='ipip-full'?'<details><summary>16 профилей личности</summary>'+personalityTypeReport(state.responses)+'</details>':''}
+ <section><h2>Качество ответов</h2><div class="factorGrid">${profileCoverage(profile)}${responseStyleReport(state.responses)}</div>
+ <button class="outline" id="openResponseStyle">${optionalAnsweredCount()===responseStyleIds.length?'Открыть шкалу самоописания':'Пройти шкалу самоописания · '+(responseStyleIds.length-optionalAnsweredCount())}</button></section>
  ${known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт.</p>'+matchFilters():''}
  ${modules?'<h2>Дополни профиль</h2><div class="actions">'+modules+'</div>':''}
- ${friendComparisonMarkup()}<div class="actions"><button class="outline" id="profileFavorites">Любимое</button>${friendShareButton()}</div>${assessmentTools()}</section>`)
+ ${friendComparisonMarkup()}<section class="profileControls"><h2>Настройки и данные</h2><div class="actions"><button class="outline" id="profileFavorites">Любимое</button>${friendShareButton()}
+ <button class="outline" id="themeToggle">${currentTheme==='dark'?'Светлая тема':'Тёмная тема'}</button><button class="outline" id="load">Загрузить ответы</button>
+ <button class="outline" id="share">Поделиться сайтом</button><button class="outline" id="about">Как это работает</button>
+ ${answerCount||optionalAnsweredCount()?'<button id="reset" class="muted">Начать заново</button>':''}</div>${assessmentTools()}</section></section>`)
  wireAssessmentTools()
  wireFriendComparison(showModularProfile)
+ if(remainingIds.length)$('profileContinue').onclick=()=>walkModule(completionTest,remainingIds,0)
  for(const test of unfinished)$('profile-'+test.id).onclick=()=>openModularTest(test)
  $('profileFavorites').onclick=()=>preferences(showModularProfile)
+ $('openResponseStyle').onclick=()=>openModularTest(assessmentDefinitions.find(test=>test.id==='response-style'))
+ $('themeToggle').onclick=()=>{
+  setTheme(currentTheme==='dark'?'light':'dark')
+  $('themeToggle').textContent=currentTheme==='dark'?'Светлая тема':'Тёмная тема'
+ }
+ $('load').onclick=loadAnswers
+ $('share').onclick=()=>share()
+ $('about').onclick=showAbout
+ if(answerCount||optionalAnsweredCount())$('reset').onclick=reset
  if(known)bindMatches(profile.map(p=>p.value),readFavorites(),{profile})
 }

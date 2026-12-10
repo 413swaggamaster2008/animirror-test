@@ -25,11 +25,11 @@ function validateProgress(raw){
  return progress
 }
 function exportAnswers(){
- const count=answeredIds().length
+ const count=answeredIds().length+optionalAnsweredCount()
  if(!count)return toast('Сначала ответь хотя бы на один вопрос')
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify({...validateProgress(state)})],{type:'application/json'}))
- a.download='AniMirror-'+count+'-'+new Date().toISOString().slice(0,10)+'.json'
+ a.download='youknowitsme-'+count+'-'+new Date().toISOString().slice(0,10)+'.json'
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  toast('Ответы скачаны. Сохрани этот JSON, чтобы продолжить по новой ссылке.')
 }
@@ -41,8 +41,10 @@ function loadAnswers(){
   try{
    const next=validateProgress(raw)
    const count=answeredIds(next.responses).length
-   if(!count)throw Error()
-   status.textContent='Ответов в файле — '+count+' из '+questions.size+'. '+(answeredIds().length?'Загрузка заменит текущее прохождение.':'')
+   const optional=optionalAnsweredCount(next.responses)
+   if(!count&&!optional)throw Error()
+   status.textContent='Ответов в основном профиле — '+count+' из '+questions.size+'. '+(optional?'Дополнительных — '+optional+'. ':'')+
+    (answeredIds().length||optionalAnsweredCount()?'Загрузка заменит текущее прохождение.':'')
    submit.hidden=false;submit.textContent='Открыть профиль'
    submit.onclick=()=>{state=next;syncModularProgress();save();$('close').click();showModularProfile();if(!canSave)toast('Браузер не сохраняет ответы. Сохрани файл вручную.')}
   }catch{status.textContent='Не удалось прочитать ответы. Выбери сохранение AniMirror в формате JSON. Текущие ответы не изменились.'}

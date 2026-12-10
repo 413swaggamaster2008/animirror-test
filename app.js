@@ -3,14 +3,18 @@ let state={},index=-1,canSave=true,timer
 try{state=JSON.parse(localStorage.getItem(key))||{}}catch{canSave=false}
 state.answers??=[]
 const save=()=>{state=snapshotProgress(state);try{localStorage.setItem(key,JSON.stringify(state))}catch{canSave=false}}
-function show(html){app.innerHTML=html;window.scrollTo(0,0)}
+function show(html,screen=''){app.innerHTML=html;document.documentElement.setAttribute?.('data-screen',screen);paintTree(screen==='home');window.scrollTo(0,0)}
 function modal(html){$('info').innerHTML=html;document.querySelector('dialog').showModal()}
 $('close').onclick=()=>document.querySelector('dialog').close()
-$('logo').onclick=()=>home()
-$('about').onclick=()=>modal(`<h2>Как это работает</h2><p>Вспомни, как ты обычно поступаешь за последние полгода. Выбирай вариант, который ближе к твоим обычным реакциям. Можно вернуться и поменять ответ.</p><h3>166 вопросов в общем банке</h3><p>80 утверждений с семибалльной шкалой, 16 ситуаций с шестью реакциями и возможностью пропуска, 6 уточняющих утверждений. Затем 50 вопросов IPIP формируют профиль по «Большой пятёрке». В конце можно рассказать своими словами о любимых историях, героях и занятиях.</p><h3>Откуда берётся процент?</h3><p>Все 20 черт оцениваются от 0 до 4. Каждый ответ на утверждение даёт одну оценку. Выбранная реакция в сценарии даёт меньший вес, чем прямое утверждение. Вариант «Ни один вариант не подходит» пропускает сценарий. Для каждой шкалы берём среднее.</p><p>Сходство учитывает разницу по всем 20 шкалам. Больший вес получают черты, которые выделяются по сравнению с базой героев. Дополнительно мы сравниваем общее направление этих отклонений. Если добавишь внешность, она даст 5% итоговой оценки. Рост и цвета героев приблизительны и могут меняться между арками.</p><p>Это развлекательный тест с авторскими портретами персонажей. Процент показывает близость внутри модели. Он не означает вероятность, точность измерения или диагноз.</p><h3>Приватность</h3><p>Ответы хранятся в этом браузере. Кнопка в шапке делится только ссылкой. «Сохранить ответы» скачивает личный файл JSON. Он включает прогресс, параметры внешности и список скрытых персонажей. Новый старт удалит предыдущие ответы в браузере.</p>`)
+$('logo').onclick=home
+$('profileHome').onclick=showModularProfile
+const showAbout=()=>modal(`<h2>Как это работает</h2>
+<p>Вспомни, как ты обычно поступаешь за последние полгода. Выбирай вариант, который ближе к твоим обычным реакциям. Ответ можно изменить.</p>
+<h3>166 вопросов в общем банке</h3><p>В общем профиле 80 утверждений, 16 ситуаций, 20 уточнений и 50 вопросов «Большой пятёрки» IPIP. Глубокий тест выбирает шесть уточнений. Остальные можно открыть через «Продолжить отвечать» в профиле. «Любимое» и шкала самоописания заполняются отдельно.</p>
+<h3>Откуда берётся процент?</h3><p>Каждый ответ уточняет одну или несколько из 20 черт. При сравнении больше веса получают черты, которые заметно выделяются в твоих ответах. Процент показывает сходство с авторским описанием персонажа. Если добавишь внешность, она даст 5% итоговой оценки.</p>
+<h3>Приватность</h3><p>Ответы хранятся в этом браузере. В профиле можно сохранить JSON с прогрессом, внешностью и списком скрытых персонажей. «Поделиться сайтом» копирует адрес теста, а ссылка для сравнения включает имя и округлённые оценки 20 черт.</p>`)
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2800)}
-async function share(msg=''){let url=location.origin+location.pathname;try{if(navigator.share)return await navigator.share({title:'AniMirror',text:msg||'Кто ты из аниме?',url});await navigator.clipboard.writeText((msg?msg+' ':'')+url);toast(msg?'Итог и ссылка скопированы':'Ссылка скопирована')}catch(e){if(e.name!=='AbortError')prompt('Скопируй текст',msg+' '+url)}}
-$('share').onclick=()=>share()
+async function share(msg=''){let url=location.origin+location.pathname;try{if(navigator.share)return await navigator.share({title:'youknowitsme',text:msg||'Тесты о характере',url});await navigator.clipboard.writeText((msg?msg+' ':'')+url);toast(msg?'Итог и ссылка скопированы':'Ссылка скопирована')}catch(e){if(e.name!=='AbortError')prompt('Скопируй текст',msg+' '+url)}}
 function reset(){modal('<h3>Начать заново?</h3><p>Ответы и результат в этом браузере будут удалены.</p><button class="primary" id="yes">Начать заново</button>');$('yes').onclick=()=>{$('close').click();state={format:'AniMirror/2',answers:[],hiddenCharacters:state.hiddenCharacters||[]};save();step(0)}}
 const fullLength=total+ipipOrder.length
 function complete(){return state.answers.length===total&&state.ipip?.length===ipipOrder.length}
@@ -20,7 +24,21 @@ function continueAfterAnime(){
  if(!favoritesComplete())return preferences()
  return state.done?openResult():appearance()
 }
-function home(){index=-1;let n=answeredIds().length;show(`<div class="hero"><img src="./duo.webp" alt="Черноволосая героиня и беловолосый герой на фоне алого солнца"><div class="copy"><div class="tag">Тест на характер</div><h1>Кто ты<br><em>из аниме?</em></h1><p>Узнай, кто из героев и героинь аниме похож на тебя по характеру, поступкам и отношению к людям.</p><div class="actions"><button class="primary" id="moduleHome">Выбрать тест</button><button class="outline" id="start">${state.done&&complete()&&favoritesComplete()?'Мой результат':complete()?'Любимое и результаты':n?'Продолжить · '+n+' / '+questions.size:'Полный тест'}</button>${n?'<button class="outline" id="profileHome">Мой профиль</button>':''}</div>${n?'<button id="reset" class="muted">Начать заново</button>':''}<div class="transfer"><button id="load">Загрузить ответы</button>${n?'<button id="export">Сохранить ответы</button>':''}</div><div class="stats"><div><b>${cast.length}</b>персонажей</div><div><b>${questions.size}</b>вопросов</div><div><b>6</b>модулей</div></div></div></div>${friendComparisonMarkup()}`);wireFriendComparison(home);$('start').onclick=resumeQuiz;$('moduleHome').onclick=showTestCatalog;$('load').onclick=loadAnswers;if(n){$('profileHome').onclick=showModularProfile;$('reset').onclick=reset;$('export').onclick=exportAnswers}}
+function home(){
+ index=-1
+ const n=answeredIds().length
+ const label=state.done&&complete()&&favoritesComplete()?'Мой результат':complete()?'Любимое и результаты':n?'Продолжить основной тест':'Полный тест'
+ show(`<section class="landingGlass"><div class="landingCopy"><h1>Тесты <em>о характере</em></h1>
+ <p>Разбери свои черты, найди свой архетип и сравни себя с героями любимых историй.</p>
+ <div class="actions"><button class="primary" id="moduleHome">К списку тестов</button><button class="outline" id="start">${label}</button></div></div></section>
+ ${friendComparisonMarkup()}<section class="page wide" id="testCatalog">${testCatalogMarkup()}</section>`,'home')
+ wireTestCatalog()
+ wireFriendComparison(home)
+ $('moduleHome').onclick=()=>{
+  $('testCatalog').scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ }
+ $('start').onclick=resumeQuiz
+}
 const qs=[]
 for(let r=0;r<4;r++)for(let j=0;j<20;j++){
  let k=(j*7+r*3)%20,m=(r+k)%4
@@ -138,4 +156,5 @@ function result(){
  wireFriendComparison(result)
 }
 try{state=validateProgress(state)}catch{state={format:'AniMirror/2',answers:[],hiddenCharacters:[]};toast('Не удалось прочитать старые ответы. Можно загрузить файл JSON.')}
+setTheme(currentTheme,false)
 startFriendComparison()
