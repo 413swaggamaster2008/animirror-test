@@ -125,6 +125,13 @@ const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'gen
  filter:(c,meta)=>c.medium==='anime'&&meta.tags.includes(id)}))
 const fighterWorks=new Set(['Боец Баки','Кэнган Асура','Драгонболл','Магическая битва','Клинок, рассекающий демонов','Блич','Клеймор','Ю Ю Хакушо'].map(titleKey))
 const dereCollection='https://shikimori.io/collections/3256-interaktiv-lyubimye-personazhi-po-arhetipam'
+const dereSources={
+ tsun:'https://shikimori.io/tierlists/1273-luchshaya-devushka-tsundere',
+ kuu:'https://shikimori.io/collections/1755-kuudere-kudere-2',
+ dan:'https://shikimori.io/collections/1655-dandere-dandere',
+ hime:'https://shikimori.io/collections/6382-himedere-himedere',
+ genki:'https://shikimori.io/collections/2665-genki-genki-2'
+}
 const dereRosters=[
  ['tsun','цундере',['Аска Лэнгли','Тайга Айсака','Курису Макисэ','Рин Тосака','Кагуя Синомия','Рирука Докугаминэ']],
  ['dere','дередере',['Тору Хонда','Юи Юигахама','Марин Китагава','Орихимэ Иноуэ','Кофуку','Мицури Канродзи']],
@@ -136,8 +143,9 @@ const dereRosters=[
 ]
 const derePresets=dereRosters.map(([id,label,names])=>{
  const allowed=new Set(names.map(normalizedName))
- return {id:'dere:'+id,kind:'dere',title:'Кто ты из '+label+'?',questionCount:14,source:dereCollection,
-  filter:c=>c.medium==='anime'&&allowed.has(normalizedName(c.name))}
+ const expanded=dereRosterExpansions.get(id)
+ return {id:'dere:'+id,kind:'dere',title:'Кто ты из '+label+'?',questionCount:14,source:dereSources[id]||dereCollection,
+  filter:c=>expanded.has(c.id)||c.medium==='anime'&&allowed.has(normalizedName(c.name))}
 })
 const fightersPreset={id:'theme:fighters',kind:'theme',title:'Кто ты из бойцов?',questionCount:18,
  filter:c=>c.medium==='anime'&&fighterWorks.has(titleKey(c.show))}

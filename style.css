@@ -61,11 +61,13 @@ dialog code{overflow-wrap:anywhere;font-size:14px}
 .resultJumps a{color:inherit;text-underline-offset:.2em}
 .matchSection{margin:32px 0}
 .matchFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.matchResultFilters{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
 .matchFilters label{display:grid;gap:6px;min-width:0;font-size:15px;font-weight:bold}
 .matchFilters select,.matchFilters input{width:100%;margin:0;min-width:0;font:inherit;font-weight:normal}
 .matchTools,.matchAppearance{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:12px 0;font-size:15px}
 .matchTools label[hidden]{display:none}
 .matchList{max-width:900px}
+.matchMore{margin-top:16px}
 .matchCardActions{margin:14px 0 4px}
 .matchCardActions button{font-size:14px}
 .matchFilters label[hidden]{display:none}

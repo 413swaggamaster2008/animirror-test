@@ -203,6 +203,12 @@ function applyPortraits(characters,localPortraits){
    c.image='https://shikimori.io/uploads/poster/characters/'+id+'/main_alt-'+poster+'.jpeg'
    c.portraitSource='https://shikimori.io/characters/'+slug
   }
+  const reviewed=reviewedPortraits.get(c.id)
+  if(reviewed&&(!c.image||c.id==='character-1ps8idy')){
+   const [slug,asset]=reviewed
+   c.image='https://shikimori.io/uploads/poster/characters/'+asset
+   c.portraitSource='https://shikimori.io/characters/'+slug
+  }
   if(Object.hasOwn(localPortraits,c.id)){
    c.gallery=localPortraits[c.id]
    c.image=c.gallery[0].image

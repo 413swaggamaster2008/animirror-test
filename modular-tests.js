@@ -280,12 +280,12 @@ function showModuleResult(test){
  show(`<section class="page wide"><h2>${escapeText(test.title)}</h2>
  ${ipip?personalityTestLinks():''}
  ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local)}
- ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,test.catalog):''}
+ ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,test.catalog,true):''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
  if(ipip)wirePersonalityTestLinks()
  wireFriendComparison(()=>showModuleResult(test))
- if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:''})
+ if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:'',allowMore:true})
  if(test.id==='ipip-express')$('modFullIpip').onclick=()=>openModularTest(testDefinitions.get('ipip-full'))
 }
 function showModularProfile(){

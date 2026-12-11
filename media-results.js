@@ -22,7 +22,7 @@ function searchRelevance(c,query,nameMatches,workMatches){
  return query.split(' ').every(term=>words.some(word=>word.startsWith(term)))?1:0
 }
 
-function visibleMatches(scores,{category='',anime='',search='',showHidden=false,hidden=[],universe=''}={}){
+function visibleMatches(scores,{category='',anime='',gender='',search='',showHidden=false,hidden=[],universe='',limit=maxMatches}={}){
  const exclusions=new Set(hidden)
  const query=normalizedName(search)
  const names=query?findFavorite(nameTerms,query):new Set()
@@ -30,7 +30,7 @@ function visibleMatches(scores,{category='',anime='',search='',showHidden=false,
  const groups=new Set()
  return scores
   .filter(c=>(showHidden?exclusions.has(characterKey(c)):!exclusions.has(characterKey(c)))&&
-   (!category||c.medium===category)&&(!anime||titleKey(c.show)===anime))
+   (!category||c.medium===category)&&(!anime||titleKey(c.show)===anime)&&(!gender||c.f===(gender==='f')))
   .map(c=>({c,relevance:searchRelevance(c,query,names,works)}))
   .filter(match=>match.relevance)
   .sort((a,b)=>b.relevance-a.relevance||(universe||anime?b.c.score-a.c.score:0))
@@ -40,22 +40,24 @@ function visibleMatches(scores,{category='',anime='',search='',showHidden=false,
    groups.add(c.characterGroup)
    return true
   })
-  .slice(0,maxMatches).map(({c})=>c)
+  .slice(0,limit).map(({c})=>c)
 }
 
-function matchFilters(universe,catalog=allCharacters){
+function matchFilters(universe,catalog=allCharacters,allowMore=false){
  const categoryOptions=[...categoryLabels].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
  const titles=new Set(catalog.filter(c=>c.medium==='anime').map(c=>titleKey(c.show)))
  const animeOptions=animeChoices.filter(([key])=>titles.has(key)).map(([key,title])=>
   `<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')
  return `<section class="matchSection" id="matches"><h2>Совпадения с персонажами</h2>
-  <div class="matchFilters">
+  <div class="matchFilters matchResultFilters">
    <label ${universe?'hidden':''}>Категория<select id="matchCategory"><option value="">Все категории</option>${categoryOptions}</select></label>
    <label ${universe?'hidden':''}>Выбрать аниме<select id="matchAnime"><option value="">Любое аниме</option>${animeOptions}</select></label>
+   <label>Пол персонажей<select id="matchGender"><option value="">Все персонажи</option><option value="f">Женские</option><option value="m">Мужские</option></select></label>
    <label>Поиск<input type="search" id="search" placeholder="Имя или произведение" maxlength="160"></label>
   </div>
   <div class="matchTools"><b id="matchCount" role="status"></b><label class="check" id="hiddenControl" hidden><input type="checkbox" id="showHidden">Показать скрытых <span id="hiddenCount"></span></label></div>
   <div id="lists" class="matchList"></div>
+  ${allowMore?'<button class="outline matchMore" id="matchMore" type="button" aria-controls="lists" hidden>Показать ещё</button>':''}
  </section>`
 }
 
@@ -76,30 +78,48 @@ function matchCard(c,i,v,hidden,related=[]){
  </details>`
 }
 
-function bindMatches(v,favorites,{catalog=allCharacters,profile,universe=''}={}){
- const category=$('matchCategory'),anime=$('matchAnime'),search=$('search')
+function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allowMore=false}={}){
+ const category=$('matchCategory'),anime=$('matchAnime'),gender=$('matchGender'),search=$('search')
  const showHidden=$('showHidden'),list=$('lists')
+ const more=allowMore?$('matchMore'):null
+ const catalogKeys=new Set(catalog.map(characterKey))
  const calculate=()=>profile?rankPartialProfile(profile,catalog,favorites):rank(v,state.use,catalog,favorites)
- let scores=calculate(),shown=[]
- function draw(){
-  const hidden=state.hiddenCharacters.filter(key=>charactersByKey.has(key))
+ let scores=calculate(),shown=[],limit=maxMatches
+ function draw(append=false){
+  const hidden=state.hiddenCharacters.filter(key=>catalogKeys.has(key))
   $('hiddenControl').hidden=!hidden.length
   $('hiddenCount').textContent='('+hidden.length+')'
   if(!hidden.length)showHidden.checked=false
-  shown=visibleMatches(scores,{category:category.value,anime:anime.value,search:search.value,showHidden:showHidden.checked,hidden,universe})
+  const matches=visibleMatches(scores,{category:category.value,anime:anime.value,gender:gender.value,search:search.value,
+   showHidden:showHidden.checked,hidden,universe,limit:allowMore?Infinity:maxMatches})
+  const start=append?shown.length:0
+  shown=matches.slice(0,limit)
   $('matchCount').textContent=shown.length?
-   (showHidden.checked?'Скрытые совпадения · ':search.value.trim()?'Совпадения по поиску · ':'Лучшие совпадения · ')+shown.length:''
-  list.innerHTML=shown.length?shown.map((c,i)=>matchCard(c,i,v,showHidden.checked,universe||anime.value?[]:scores.filter(arc=>
-   arc.id!==c.id&&arc.isStage&&arc.characterGroup===c.characterGroup&&!hidden.includes(characterKey(arc))))).join(''):
-   '<p class="muted">'+(showHidden.checked?'В этом разделе нет скрытых героев.':'Совпадений нет. Измени запрос или фильтр.')+'</p>'
+   (showHidden.checked?'Скрытые совпадения · ':search.value.trim()?'Совпадения по поиску · ':'Лучшие совпадения · ')+
+   shown.length+(more&&shown.length<matches.length?' из '+matches.length:''):''
+  const cards=shown.slice(start).map((c,i)=>matchCard(c,start+i,v,showHidden.checked,universe||anime.value?[]:scores.filter(arc=>
+   arc.id!==c.id&&arc.isStage&&arc.characterGroup===c.characterGroup&&!hidden.includes(characterKey(arc))))).join('')
+  if(append){
+   list.insertAdjacentHTML('beforeend',cards)
+   list.children[start]?.querySelector('summary')?.focus()
+  }else{
+   list.innerHTML=cards||'<p class="muted">'+(showHidden.checked?'В этом разделе нет скрытых героев.':'Совпадений нет. Измени запрос или фильтр.')+'</p>'
+  }
+  if(more){
+   const next=Math.min(maxMatches,matches.length-shown.length)
+   more.hidden=!next
+   if(next)more.textContent='Показать ещё · '+next
+  }
  }
+ function resetLimit(){limit=maxMatches;draw()}
  category.onchange=()=>{
   if(category.value!=='anime')anime.value=''
   anime.disabled=Boolean(category.value&&category.value!=='anime')
-  draw()
+  resetLimit()
  }
- anime.onchange=()=>{category.value=anime.value?'anime':category.value;draw()}
- search.oninput=showHidden.onchange=draw
+ anime.onchange=()=>{category.value=anime.value?'anime':category.value;resetLimit()}
+ gender.onchange=search.oninput=showHidden.onchange=resetLimit
+ if(more)more.onclick=()=>{limit+=maxMatches;draw(true)}
  list.onclick=e=>{
   const galleryButton=e.target.closest('[data-gallery-step]')
   if(galleryButton){movePortraitGallery(galleryButton,shown);return}
