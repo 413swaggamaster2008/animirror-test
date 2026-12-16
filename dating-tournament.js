@@ -1,10 +1,14 @@
 const datingStorageKey='youknowitsme:dating-tournament:v1'
 const datingPlayers=new Map()
-const datingGroups=new Set()
 for(const character of allCharacters){
- if(character.medium!=='anime'||datingGroups.has(character.characterGroup))continue
- datingGroups.add(character.characterGroup)
- datingPlayers.set(character.id,character)
+ if(character.medium==='anime')datingPlayers.set(character.id,character)
+}
+function datingRoster(characters,titles){
+ const unique=new Map()
+ for(const c of characters){
+  if(titles.has(titleKey(c.show))&&!unique.has(c.characterGroup))unique.set(c.characterGroup,c.id)
+ }
+ return [...unique.values()]
 }
 
 function createDatingDraw(ids){
@@ -96,7 +100,7 @@ function showDatingSetup(){
   return counts
  }
  const updateSelected=()=>{
-  const counts=countsByTitle(eligible()),count=[...chosen].reduce((sum,key)=>sum+(counts.get(key)||0),0)
+  const count=datingRoster(eligible(),chosen).length
   chosenPanel.innerHTML=[...chosen].map(key=>`<button type="button" class="outline" data-dating-remove="${escapeText(key)}" aria-label="Убрать ${escapeText(animeTitles.get(key))}">${escapeText(animeTitles.get(key))} ×</button>`).join('')
   $('datingSetupStatus').textContent=count>=2?`Тайтлов выбрано ${chosen.size} · персонажей ${count}`:
    `Персонажей в выбранных тайтлах ${count}. Для турнира нужно хотя бы двое.`
@@ -127,7 +131,7 @@ function showDatingSetup(){
  $('datingSearch').oninput=paintTitles
  $('datingGender').onchange=()=>{paintTitles();updateSelected()}
  start.onclick=()=>{
-  const ids=eligible().filter(character=>chosen.has(titleKey(character.show))).map(character=>character.id)
+  const ids=datingRoster(eligible(),chosen)
   if(ids.length<2)return
   datingDraw=createDatingDraw(ids)
   saveDatingDraw()

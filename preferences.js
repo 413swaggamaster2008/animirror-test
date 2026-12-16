@@ -107,6 +107,26 @@ const characterKey=c=>c.isStage?[c.medium,c.show,c.id].join('|'):legacyCharacter
 const categoryLabels=new Map([['anime','Аниме'],['print','Манга и манхва']])
 const allCharacters=[...cast,...mediaCast].filter(c=>categoryLabels.has(c.medium))
 for(const c of allCharacters)c.characterGroup??=characterSlug(titleKey(c.show)+'|'+normalizedName(c.name))
+// Keep the original save keys and title filters for adaptations of the same person.
+const sharedProfiles=new Map([
+ ['character-1c05615','character-iq2x9m'], // Арараги
+ ['character-md8fjb','character-uq69hw'], // Ханэкава
+ ['character-1xxolqz','character-eejdm2'], // Осино
+ ['character-fk0ok5','character-c9a5mk'], // Киссшот
+ ['character-1vyy8mj','character-mbet6o'], // Ширке
+ ['character-12rlfds','character-hmilcb'], // Фарнезе
+ ['character-13jl8bb','character-1ni2900'], // Серпико
+ ['character-1knvodb','character-1l6lrfe'], // Исидро
+ ['character-ioo3rz','character-i7hqeu'] // Чин Мори
+])
+for(const c of allCharacters){
+ const original=sharedProfiles.get(c.id)
+ if(!original)continue
+ const primary=allCharacters.find(x=>x.id===original)
+ c.characterGroup=primary.characterGroup
+ c.v=primary.v.slice()
+ c.f=primary.f
+}
 const legacyStageKeys=new Map([
  ['anime|Токийский гуль|Кэн Канэки',['ken-kaneki','sasaki-haise']],
  ...['kaneki-anteiku','kaneki-white','kaneki-king'].map(id=>['anime|Токийский гуль|'+id,['ken-kaneki']]),

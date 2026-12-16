@@ -216,6 +216,14 @@ function applyPortraits(characters,localPortraits){
    c.image=mirroredPortraits[c.image]
   }
  }
+ for(const c of characters){
+  if(c.image||!sharedProfiles.has(c.id))continue
+  const primary=characters.find(x=>x.id===sharedProfiles.get(c.id))
+  if(primary?.image){
+   c.image=primary.image
+   c.portraitSource=primary.portraitSource||primary.source
+  }
+ }
 }
 
 function photo(c,first){
