@@ -51,7 +51,7 @@ const assessmentDefinitions=[
  {id:'type-processes',title:'16 типов · Восемь процессов',ids:processIds,description:'Авторский опросник о способах воспринимать информацию и принимать решения.'},
  {id:'response-style',title:'Стиль самоописания · IPIP',ids:responseStyleIds,description:'Отдельная шкала склонности описывать себя социально одобряемым образом.'},
  {id:'archetypes',title:'12 архетипов',ids:axes.flatMap((_,i)=>[traitId(i,0),traitId(i,1)]),description:'Литературные роли по сочетаниям черт характера.'},
- {id:'dere-style',title:'Кто ты из «дере»?',ids:dereDimensions.flatMap(i=>[traitId(i,0),traitId(i,1)]),description:'Семь способов выражать близость. Результат покажет ближайший тип и пояснит, по каким чертам он подобран.'}
+ {id:'dere-style',title:'Кто ты из «дере»?',ids:dereDimensions.flatMap(i=>[traitId(i,0),traitId(i,1)]),description:'Один тест на все семь типов. Узнай, как ты выражаешь симпатию. После теста на личность сможешь сравнить себя с персонажами любого типа.'}
 ]
 function responseStyleReport(bank){
  const answers=responseStyleIds.filter(id=>validQuestionAnswer(id,bank[id]))

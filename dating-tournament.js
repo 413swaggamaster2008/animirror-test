@@ -86,7 +86,7 @@ function showDatingSetup(){
  <div id="datingChosen" class="datingChosen" aria-label="Выбранные тайтлы"></div>
  <div id="datingTitles" class="datingTitleList" aria-label="Выбрать тайтлы"></div>
  <p id="datingSetupStatus" role="status"></p><div class="actions"><button class="primary" id="datingStart">Начать турнир</button>
- ${datingDraw?'<button class="outline" id="datingResume">Вернуться к сетке</button>':''}<button class="outline" id="datingExit">К тестам</button></div></section>`)
+ ${datingDraw?'<button class="outline" id="datingResume">Вернуться к турниру</button>':''}<button class="outline" id="datingExit">К тестам</button></div></section>`)
  const matchGender=()=>$('datingGender').value
  const chosenPanel=$('datingChosen'),titleList=$('datingTitles'),start=$('datingStart')
  $('datingGender').value=gender
@@ -151,17 +151,6 @@ function datingRoundTitle(roundCount,index){
  return `1/${2**stagesLeft} финала`
 }
 
-function datingBracketMarkup(rounds,currentId){
- const slot=(id,winner)=>{
-  const character=datingPlayers.get(id)
-  const title=character?`${character.name} · ${character.show}`:id===null?'Свободный проход':'Ожидает победителя'
-  return `<span class="datingSlot${id&&id===winner?' datingSlotWinner':''}">${escapeText(title)}</span>`
- }
- return `<section aria-label="Сетка турнира"><h3>Сетка турнира</h3><div class="datingBracket" tabindex="0" role="region" aria-label="Раунды турнира">
-  ${rounds.map((round,i)=>`<section class="datingRound"><h4>${datingRoundTitle(rounds.length,i)}</h4><ol>${round.map(match=>
-   `<li${match.id===currentId?' aria-current="step"':''}>${slot(match.left,match.winner)}${slot(match.right,match.winner)}</li>`).join('')}</ol></section>`).join('')}</div></section>`
-}
-
 function datingTiers(rounds){
  const names=ids=>ids.map(id=>{
   const {name,show}=datingPlayers.get(id)
@@ -187,7 +176,7 @@ function showDatingBracket(focusHeading=false){
  ${current?`<section class="datingDecision"><h3 id="datingCurrent" tabindex="-1">${datingRoundTitle(rounds.length,roundIndex)}</h3><p>Выбрано пар ${completed} из ${total}</p>
   <div class="datingPair">${[current.left,current.right].map((id,i)=>`<button type="button" class="datingCandidate" id="datingPick-${i}">${card(datingPlayers.get(id))}</button>`).join('')}</div></section>`:
   `<section class="datingDecision"><h3 id="datingCurrent" tabindex="-1">Победитель</h3><div class="datingCandidate datingWinner">${card(winner)}</div></section>${datingTiers(rounds)}`}
- ${datingBracketMarkup(rounds,current?.id)}<div class="actions"><button class="outline" id="datingNew">Новый тирлист</button><button class="outline" id="datingExit">К тестам</button></div></section>`)
+ <div class="actions"><button class="outline" id="datingNew">Новый тирлист</button><button class="outline" id="datingExit">К тестам</button></div></section>`)
  if(current)[current.left,current.right].forEach((id,i)=>{
   $('datingPick-'+i).onclick=()=>{
    if(datingDraw.picks[current.id]===current.left||datingDraw.picks[current.id]===current.right)return

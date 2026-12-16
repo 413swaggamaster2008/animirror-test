@@ -154,10 +154,11 @@ function wireAssessmentTools(){
 }
 const defaultUniverses=['Токийский гуль','Наруто','Магическая битва','Атака титанов','Стальной алхимик','Ван-Пис','Человек-бензопила','Тетрадь смерти']
 function testCatalogMarkup(heading='Выбери тест'){
- const cards=[...testDefinitions.values(),...assessmentDefinitions].filter(test=>test.id!=='ipip-express').map(test=>{
+ const renderCard=test=>{
   const n=moduleCounts(test)
   return `<article class="moduleCard"><h3>${test.title}</h3>${test.description?'<p>'+test.description+'</p>':''}<span>${n} / ${test.ids.length}</span><progress max="${test.ids.length}" value="${n}" aria-label="Прогресс"></progress><button id="module-${test.id}" class="outline">${n===test.ids.length?'Открыть':'Выбрать'}</button>${test.id==='ipip-full'?'<button id="module-ipip-express" class="saveLink">Экспресс · 25</button>':''}</article>`
- }).join('')
+ }
+ const cards=[...testDefinitions.values(),...assessmentDefinitions].filter(test=>!['ipip-express','dere-style'].includes(test.id)).map(renderCard).join('')
  const buttons=presets=>presets.map(preset=>`<button class="outline" id="preset-${preset.id}">${preset.title}</button>`).join('')
  const collectionCards=collectionPresets.map((preset,i)=>`<button class="outline" id="modPreset-${i}">${preset.title}</button>`).join('')
  return `<h2>${heading}</h2><p>Общий профиль · ${answeredIds().length} / ${questions.size} вопросов</p>
@@ -171,7 +172,7 @@ function testCatalogMarkup(heading='Выбери тест'){
  <label class="check"><input id="universeManga" type="checkbox" checked>Включать персонажей манги и манхвы</label>
  <p id="universeStatus" role="status"></p><button id="startUniverse" class="primary">Открыть тест по тайтлу</button></section>
  <section class="catalogSection"><h2>Жанры и бойцы</h2><div class="actions collectionButtons">${buttons([fightersPreset,...genrePresets])}</div></section>
- <section class="catalogSection"><h2>Персонажи по типу «дере»</h2><div class="actions collectionButtons">${buttons(derePresets)}</div></section>
+ <section class="catalogSection"><div class="moduleGrid">${renderCard(assessmentDefinitions.find(t=>t.id==='dere-style'))}</div></section>
  <section class="catalogSection"><h2>Подборки</h2><div class="actions collectionButtons">${collectionCards}</div></section>`
 }
 function showTestCatalog(){
@@ -184,7 +185,7 @@ function wireTestCatalog(){
  for(const test of [...testDefinitions.values(),...assessmentDefinitions])$('module-'+test.id).onclick=()=>openModularTest(test)
  $('startDeep').onclick=()=>openModularTest(deepDefinition())
  collectionPresets.forEach((preset,i)=>{$('modPreset-'+i).onclick=()=>openModularTest(prepareCollectionTest(preset))})
- for(const preset of [fightersPreset,...genrePresets,...derePresets])$('preset-'+preset.id).onclick=()=>openModularTest(prepareCollectionTest(preset))
+ for(const preset of [fightersPreset,...genrePresets])$('preset-'+preset.id).onclick=()=>openModularTest(prepareCollectionTest(preset))
  const choice=$('universeChoice'),search=$('universeSearch'),include=$('universeManga')
  const defaultKeys=new Map(defaultUniverses.map((title,i)=>[titleKey(title),i]))
  const choices=[...workNames].sort(([keyA,titleA],[keyB,titleB])=>
@@ -297,7 +298,12 @@ function showModuleResult(test){
  const dereOutcome=dereGeneral?scoreDere(profile):null
  const special=dereGeneral?dereStyleReport(profile,dereOutcome,dereUnlocked):assessmentReport(test,profile)
  const ipip=test.id.startsWith('ipip-'),typeMethod=typeMethodIds.includes(test.id)
- const catalog=dereGeneral&&dereUnlocked?dereMatchCatalog(dereOutcome):test.catalog
+ const derePools=dereGeneral&&dereUnlocked?new Map(dereStyles.map(([id,title])=>{
+  const preset=derePresets.find(p=>p.id==='dere:'+id)
+  return [id,{title,characters:getCollectionCharacters(preset)}]
+ })):null
+ const catalog=derePools?[...new Set([...derePools.values()].flatMap(pool=>pool.characters))]:test.catalog
+ const dereFilter=derePools?'<label class="dereFilter">Тип персонажей<select id="dereFilter"><option value="best">Ближайший тип · '+dereOutcome.winners.map(t=>t.title).join(' / ')+'</option><option value="all">Все 7 типов</option>'+[...derePools].map(([id,pool])=>'<option value="'+id+'">'+pool.title+'</option>').join('')+'</select></label>':''
  const showsMatches=dereRelated?dereUnlocked&&(!dereGeneral||Boolean(catalog.length)):!ipip&&special===null
  const local=test.dimensions?profile.map((p,k)=>test.dimensions.includes(k)?p:{value:null,confidence:0}):profile
  const known=local.filter(p=>p.value!==null).length
@@ -306,7 +312,7 @@ function showModuleResult(test){
  ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local,test.catalog)}
  ${typeMethod?personalityMethodComparison(state.responses):''}
  ${dereRelated&&!dereUnlocked?'<p>Подбор персонажей откроется после полного IPIP, одного из двух других тестов на 16 типов или заполнения основных черт «Моего профиля».</p><button id="derePersonality" class="outline">К тестам на личность</button>':''}
- ${showsMatches&&known?'<p>'+ (dereGeneral?'Подбор среди персонажей ближайших типов. ':known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,catalog,true):''}
+ ${showsMatches&&known?'<p>'+ (dereGeneral?'':known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+dereFilter+matchFilters(test.universe,catalog,true):''}
  ${typeMethod?'<button id="typeOpenDere" class="outline">Кто ты из «дере»?</button>':''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
@@ -314,7 +320,21 @@ function showModuleResult(test){
  if(typeMethod){wirePersonalityMethodComparison();$('typeOpenDere').onclick=()=>openAssessment('dere-style')}
  if(dereRelated&&!dereUnlocked)$('derePersonality').onclick=showPersonalityMethods
  wireFriendComparison(()=>showModuleResult(test))
- if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog,universe:test.allowMultipleStagesInTop?test.universe:'',allowMore:true})
+ if(showsMatches&&known){
+  const renderMatches=characters=>bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:characters,universe:test.allowMultipleStagesInTop?test.universe:'',allowMore:true})
+  if(derePools){
+   const filter=$('dereFilter')
+   filter.value='best'
+   filter.onchange=()=>{
+    const subset=filter.value==='best'?dereMatchCatalog(dereOutcome):derePools.get(filter.value)?.characters||catalog
+    $('matchAnime').value=''
+    const titles=new Set(subset.map(c=>titleKey(c.show)))
+    for(const option of $('matchAnime').options||[])option.hidden=!!option.value&&!titles.has(option.value)
+    renderMatches(subset)
+   }
+   filter.onchange()
+  }else renderMatches(catalog)
+ }
  if(test.id==='ipip-express')$('modFullIpip').onclick=()=>openModularTest(testDefinitions.get('ipip-full'))
 }
 function showModularProfile(){
