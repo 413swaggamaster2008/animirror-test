@@ -57,7 +57,7 @@ function matchFilters(universe,catalog=allCharacters,allowMore=false){
   </div>
   <div class="matchTools"><b id="matchCount" role="status"></b><label class="check" id="hiddenControl" hidden><input type="checkbox" id="showHidden">Показать скрытых <span id="hiddenCount"></span></label></div>
   <div id="lists" class="matchList"></div>
-  ${allowMore?'<button class="outline matchMore" id="matchMore" type="button" aria-controls="lists" hidden>Показать ещё</button>':''}
+  ${allowMore?'<div class="matchPagination"><button class="outline" id="matchMore" type="button" aria-controls="lists" hidden>Показать ещё</button><button class="outline" id="matchCollapse" type="button" aria-controls="lists" hidden>Свернуть до 10</button></div>':''}
  </section>`
 }
 
@@ -82,6 +82,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
  const category=$('matchCategory'),anime=$('matchAnime'),gender=$('matchGender'),search=$('search')
  const showHidden=$('showHidden'),list=$('lists')
  const more=allowMore?$('matchMore'):null
+ const collapse=allowMore?$('matchCollapse'):null
  const catalogKeys=new Set(catalog.map(characterKey))
  const calculate=()=>profile?rankPartialProfile(profile,catalog,favorites):rank(v,state.use,catalog,favorites)
  let scores=calculate(),shown=[],limit=maxMatches
@@ -109,6 +110,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
    const next=Math.min(maxMatches,matches.length-shown.length)
    more.hidden=!next
    if(next)more.textContent='Показать ещё · '+next
+   collapse.hidden=shown.length<=maxMatches
   }
  }
  function resetLimit(){limit=maxMatches;draw()}
@@ -120,6 +122,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
  anime.onchange=()=>{category.value=anime.value?'anime':category.value;resetLimit()}
  gender.onchange=search.oninput=showHidden.onchange=resetLimit
  if(more)more.onclick=()=>{limit+=maxMatches;draw(true)}
+ if(collapse)collapse.onclick=()=>{resetLimit();more.focus()}
  list.onclick=e=>{
   const galleryButton=e.target.closest('[data-gallery-step]')
   if(galleryButton){movePortraitGallery(galleryButton,shown);return}

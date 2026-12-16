@@ -15,6 +15,9 @@ for(const [i,scene] of scenes.entries()){
  questions.set(sceneId(i),{kind:'scene',scene:i,text:scene.q,options:scene.opts,axisHints:[...touched]})
 }
 for(const [i,[factor,reverse,text]] of ipipItems.entries())questions.set('ipip:'+i,{kind:'ipip',factor,reverse,text})
+for(const [i,situation] of blueLockSituations.entries()){
+ optionalQuestions.set(blueLockSituationIds[i],{...situation,kind:'scene'})
+}
 const traitQuestions=terms=>terms.flatMap(axis=>Array.from({length:4},(_,i)=>traitId(axis,i)))
 const thematicDefinitions=[
  ['core-temperament','Энергия, ум и самообладание',[0,1,2,3],[3,8,12,14]],
@@ -34,7 +37,9 @@ testDefinitions.set('ipip-express',{id:'ipip-express',title:'Большая пя
 function validQuestionAnswer(id,n){
  const q=questions.get(id)||optionalQuestions.get(id)
  if(!q||!Number.isInteger(n)||n<0)return false
- if(q.kind==='ipip'||q.kind==='response-style')return n<=4
+ if(q.kind==='type-choice')return n<=2
+ if(q.kind==='ipip'||q.kind==='response-style'||q.kind==='type-process')return n<=4
+ if(q.kind==='scene'&&q.scene===undefined)return n<=q.options.length
  return n<=6||n>=10&&n<(q.kind==='scene'?14:15)
 }
 function answeredIds(bank=state.responses){
@@ -43,11 +48,13 @@ function answeredIds(bank=state.responses){
 function optionalAnsweredCount(bank=state.responses){
  return [...optionalQuestions.keys()].filter(id=>validQuestionAnswer(id,bank?.[id])).length
 }
-function computeProfileFromBank(bank){
+function computeProfileFromBank(bank,extraScenes=[]){
  const buckets=axes.map(()=>[])
+ const extraIds=new Set(extraScenes)
  for(const [id,n] of Object.entries(bank||{})){
   if(!validQuestionAnswer(id,n))continue
-  const q=questions.get(id)
+  const isExtra=extraIds.has(id)
+  const q=isExtra?optionalQuestions.get(id):questions.get(id)
   if(!q||q.kind==='ipip')continue
   const legacy=n>=10,answer=legacy?n-10:n
   if(q.kind==='scene'){
@@ -55,7 +62,7 @@ function computeProfileFromBank(bank){
    if(!codes)continue
    for(const code of codes.split(' ')){
     const positive=code.endsWith('+')
-    buckets[parseInt(code,10)].push([legacy?(positive?4:0):(positive?3.5:.5),.5])
+    buckets[parseInt(code,10)].push([legacy?(positive?4:0):(positive?3.5:.5),isExtra?1:.5])
    }
   }else{
    const value=legacy?answer:answer*4/6
@@ -118,16 +125,24 @@ function moduleCounts(test){
 }
 function personalityTestLinks(){
  return `<section class="personalityTests" aria-label="Личностные тесты"><div class="actions">
- <button class="outline" id="openPersonalityTypes">16 профилей личности</button>
- <button class="outline" id="openArchetypes">12 архетипов</button></div></section>`
+ <button class="outline" id="openPersonalityTypes">16 профилей личности</button><button class="outline" id="openTypeMethods">Сравнить методики</button>
+ <button class="outline" id="openArchetypes">12 архетипов</button><button class="outline" id="openDereStyle">Кто ты из «дере»?</button></div></section>`
+}
+function openAssessment(id){
+ const test=assessmentDefinitions.find(candidate=>candidate.id===id)
+ return moduleCounts(test)===test.ids.length?showModuleResult(test):openModularTest(test)
 }
 function wirePersonalityTestLinks(){
- const open=id=>{
-  const test=assessmentDefinitions.find(candidate=>candidate.id===id)
-  return moduleCounts(test)===test.ids.length?showModuleResult(test):openModularTest(test)
- }
- $('openPersonalityTypes').onclick=()=>open('personality-types')
- $('openArchetypes').onclick=()=>open('archetypes')
+ $('openPersonalityTypes').onclick=()=>openAssessment('personality-types')
+ $('openTypeMethods').onclick=showPersonalityMethods
+ $('openArchetypes').onclick=()=>openAssessment('archetypes')
+ $('openDereStyle').onclick=()=>openAssessment('dere-style')
+}
+function showPersonalityMethods(){
+ index=-1
+ show(`<section class="page wide"><h2>Как определить 16 типов</h2>${personalityMethodComparison(state.responses)}${assessmentTools()}</section>`)
+ wirePersonalityMethodComparison()
+ wireAssessmentTools()
 }
 function assessmentTools(){
  return '<div class="actions"><button id="modCatalog" class="outline">Выбор тестов</button><button id="modProfile" class="outline">Мой профиль</button><button id="export" class="saveLink">Сохранить ответы</button></div>'
@@ -146,6 +161,7 @@ function testCatalogMarkup(heading='Выбери тест'){
  const buttons=presets=>presets.map(preset=>`<button class="outline" id="preset-${preset.id}">${preset.title}</button>`).join('')
  const collectionCards=collectionPresets.map((preset,i)=>`<button class="outline" id="modPreset-${i}">${preset.title}</button>`).join('')
  return `<h2>${heading}</h2><p>Общий профиль · ${answeredIds().length} / ${questions.size} вопросов</p>
+ <button class="outline" id="openDatingTournament">Тирлист · С кем бы ты встречался?</button>
  <h3>Личностные и психологические тесты</h3>
  <div class="moduleGrid">${cards}</div>
  <button class="outline" id="startDeep">Глубокий тест</button>
@@ -155,7 +171,7 @@ function testCatalogMarkup(heading='Выбери тест'){
  <label class="check"><input id="universeManga" type="checkbox" checked>Включать персонажей манги и манхвы</label>
  <p id="universeStatus" role="status"></p><button id="startUniverse" class="primary">Открыть тест по тайтлу</button></section>
  <section class="catalogSection"><h2>Жанры и бойцы</h2><div class="actions collectionButtons">${buttons([fightersPreset,...genrePresets])}</div></section>
- <section class="catalogSection"><h2>Кто ты из «дере»?</h2><div class="actions collectionButtons">${buttons(derePresets)}</div></section>
+ <section class="catalogSection"><h2>Персонажи по типу «дере»</h2><div class="actions collectionButtons">${buttons(derePresets)}</div></section>
  <section class="catalogSection"><h2>Подборки</h2><div class="actions collectionButtons">${collectionCards}</div></section>`
 }
 function showTestCatalog(){
@@ -164,6 +180,7 @@ function showTestCatalog(){
  wireTestCatalog()
 }
 function wireTestCatalog(){
+ $('openDatingTournament').onclick=openDatingTournament
  for(const test of [...testDefinitions.values(),...assessmentDefinitions])$('module-'+test.id).onclick=()=>openModularTest(test)
  $('startDeep').onclick=()=>openModularTest(deepDefinition())
  collectionPresets.forEach((preset,i)=>{$('modPreset-'+i).onclick=()=>openModularTest(prepareCollectionTest(preset))})
@@ -209,6 +226,7 @@ function openModularTest(test){
  const questionWord={one:'вопрос',few:'вопроса',many:'вопросов'}[new Intl.PluralRules('ru').select(plan.allIds.length)]
  show(`<section class="page"><h2>${escapeText(test.title)}</h2><p>В тесте ${plan.allIds.length} ${questionWord}. Учтено из прошлых тестов: ${plan.alreadyAnswered.length}.</p>
  ${test.description?`<p>${escapeText(test.description)}</p>`:''}
+ ${assessmentGuide(test.id)}
  ${test.source?`<p><a href="${escapeText(test.source)}" target="_blank" rel="noopener noreferrer">${escapeText(test.sourceLabel||'Источник подборки Shikimori')}</a></p>`:''}
  <div class="actions"><button id="modContinue" class="primary">${pending?'Ответить на оставшиеся · '+pending:'Показать результат'}</button>
  ${plan.alreadyAnswered.length?'<button id="modReplay" class="outline">Перепроверить все вопросы</button>':''}
@@ -231,10 +249,11 @@ function walkModule(test,queue,i){
  }
  const id=queue[i],q=questions.get(id)||optionalQuestions.get(id),saved=state.responses[id]
  const options=q.kind==='scene'?[...q.options.map(([label])=>label),'Ни один вариант не подходит']:
-  q.kind==='ipip'||q.kind==='response-style'?ipipLabels:labels
+  q.kind==='type-choice'?q.options:q.kind==='ipip'||q.kind==='response-style'||q.kind==='type-process'?ipipLabels:labels
  const selected=saved>=10?(q.kind==='scene'?saved-10:[0,1,3,5,6][saved-10]):saved
  show(`<section class="page"><div class="row"><small>${escapeText(test.title)}</small><b>${i+1} / ${queue.length}</b></div>
  <progress max="${queue.length}" value="${i}" aria-label="Прогресс"></progress><h2>${escapeText(q.text)}</h2>
+ ${questionHelpMarkup(id)}
  ${options.map((label,j)=>`<button class="answer ${selected===j?'chosen':''}"><b>${j+1}</b>${escapeText(label)}</button>`).join('')}
  <div class="actions"><button id="modPrev" class="outline">Назад</button><button id="modLeave" class="saveLink">${completingProfile?'К профилю':'К выбору тестов'}</button><button id="export" class="saveLink">Сохранить ответы</button></div></section>`)
  document.querySelectorAll('.answer').forEach((el,j)=>el.onclick=e=>{
@@ -258,34 +277,44 @@ function ipipModuleResult(test){
   if(validQuestionAnswer(id,answer))buckets[q.factor].push(q.reverse?5-answer:1+answer)
  }
  const express=test.id==='ipip-express'
- return `<p>${express?'Предварительный профиль по 25 ответам. Баллы приведены к шкале 10–50.':'Сумма десяти ответов на каждую шкалу. Баллы от 10 до 50.'}</p><div class="factorGrid">${buckets.map((items,i)=>{
+ const scores=buckets.map(items=>items.length?Math.round(items.reduce((sum,n)=>sum+n,0)/items.length*10):null)
+ const candidates=ipipMetricCandidates(scores)
+ return `<p>${express?'Предварительный профиль по 25 ответам. Баллы приведены к шкале 10–50.':'Сумма десяти ответов на каждую шкалу. Баллы от 10 до 50.'}</p><div class="factorGrid">${scores.map((score,i)=>{
   const [title,low,mixed,high]=ipipFactors[i]
-  if(!items.length)return `<article class="factor"><h3>${title}</h3><p>Пока нет ответов.</p></article>`
-  const score=Math.round(items.reduce((sum,n)=>sum+n,0)/items.length*10)
-  return `<article class="factor"><h3>${title}</h3><b>${score} / 50</b><p>${score<25?low:score>35?high:mixed}</p></article>`
+  if(score===null)return `<article class="factor"><h3>${title}</h3><p>Пока нет ответов.</p></article>`
+  return ipipMetricCard(i,title,score,score<25?low:score>35?high:mixed,candidates)
  }).join('')}</div>`
 }
-function moduleTraitSummary(profile){
- const known=profile.map((p,k)=>({...p,name:axes[k][0]})).filter(p=>p.value!==null)
- return known.length?'<div class="factorGrid">'+known.map(p=>
-  `<article class="factor"><h3>${p.name}</h3><b>${Math.round(p.value*25)}%</b><meter min="0" max="4" value="${p.value}" aria-label="${p.name}"></meter></article>`).join('')+'</div>':
-  '<p>Пройди модуль по характеру, чтобы увидеть сравнение с персонажами.</p>'
+function moduleTraitSummary(profile,catalog=allCharacters){
+ const values=profile.map(p=>p.value)
+ if(values.every(value=>value===null))return '<p>Пройди модуль по характеру, чтобы увидеть сравнение с персонажами.</p>'
+ return traitCards(values,metricCandidates(catalog,values))
 }
 function showModuleResult(test){
- const profile=computeProfileFromBank(state.responses)
- const special=assessmentReport(test,profile)
- const ipip=test.id.startsWith('ipip-'),showsMatches=!ipip&&special===null
+ const profile=computeProfileFromBank(state.responses,test.extraScenes)
+ const dereGeneral=test.id==='dere-style',dereRelated=dereGeneral||test.kind==='dere'
+ const dereUnlocked=dereRelated&&hasPersonalityResult(state.responses)
+ const dereOutcome=dereGeneral?scoreDere(profile):null
+ const special=dereGeneral?dereStyleReport(profile,dereOutcome,dereUnlocked):assessmentReport(test,profile)
+ const ipip=test.id.startsWith('ipip-'),typeMethod=typeMethodIds.includes(test.id)
+ const catalog=dereGeneral&&dereUnlocked?dereMatchCatalog(dereOutcome):test.catalog
+ const showsMatches=dereRelated?dereUnlocked&&(!dereGeneral||Boolean(catalog.length)):!ipip&&special===null
  const local=test.dimensions?profile.map((p,k)=>test.dimensions.includes(k)?p:{value:null,confidence:0}):profile
  const known=local.filter(p=>p.value!==null).length
  show(`<section class="page wide"><h2>${escapeText(test.title)}</h2>
  ${ipip?personalityTestLinks():''}
- ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local)}
- ${showsMatches&&known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,test.catalog,true):''}
+ ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local,test.catalog)}
+ ${typeMethod?personalityMethodComparison(state.responses):''}
+ ${dereRelated&&!dereUnlocked?'<p>Подбор персонажей откроется после полного IPIP, одного из двух других тестов на 16 типов или заполнения основных черт «Моего профиля».</p><button id="derePersonality" class="outline">К тестам на личность</button>':''}
+ ${showsMatches&&known?'<p>'+ (dereGeneral?'Подбор среди персонажей ближайших типов. ':known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+matchFilters(test.universe,catalog,true):''}
+ ${typeMethod?'<button id="typeOpenDere" class="outline">Кто ты из «дере»?</button>':''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
  if(ipip)wirePersonalityTestLinks()
+ if(typeMethod){wirePersonalityMethodComparison();$('typeOpenDere').onclick=()=>openAssessment('dere-style')}
+ if(dereRelated&&!dereUnlocked)$('derePersonality').onclick=showPersonalityMethods
  wireFriendComparison(()=>showModuleResult(test))
- if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog:test.catalog,universe:test.allowMultipleStagesInTop?test.universe:'',allowMore:true})
+ if(showsMatches&&known)bindMatches(local.map(p=>p.value),readFavorites(),{profile:local,catalog,universe:test.allowMultipleStagesInTop?test.universe:'',allowMore:true})
  if(test.id==='ipip-express')$('modFullIpip').onclick=()=>openModularTest(testDefinitions.get('ipip-full'))
 }
 function showModularProfile(){
@@ -294,6 +323,7 @@ function showModularProfile(){
  const {alreadyAnswered,remainingIds}=buildTestSession(completionTest.ids,state.responses)
  const profile=computeProfileFromBank(state.responses),answerCount=alreadyAnswered.length
  const known=profile.filter(p=>p.value!==null).length
+ const responseAnswered=responseStyleIds.filter(id=>validQuestionAnswer(id,state.responses[id])).length
  const ipip=[...testDefinitions.values()].find(test=>test.id==='ipip-full'&&moduleCounts(test)===50)||
   [...testDefinitions.values()].find(test=>test.id==='ipip-express'&&moduleCounts(test)===25)
  const unfinished=[...testDefinitions.values()].filter(test=>test.id!=='ipip-express'&&moduleCounts(test)<test.ids.length)
@@ -306,7 +336,7 @@ function showModularProfile(){
  ${known?'<details><summary>Все черты характера</summary>'+moduleTraitSummary(profile)+'</details>':''}
  ${ipip?'<h2>Большая пятёрка IPIP</h2>'+ipipModuleResult(ipip):'<p>Пройди «Большую пятёрку IPIP» для разбора по пяти факторам.</p>'}
  <section><h2>Качество ответов</h2><div class="factorGrid">${profileCoverage(profile)}${responseStyleReport(state.responses)}</div>
- <button class="outline" id="openResponseStyle">${optionalAnsweredCount()===responseStyleIds.length?'Открыть шкалу самоописания':'Пройти шкалу самоописания · '+(responseStyleIds.length-optionalAnsweredCount())}</button></section>
+ <button class="outline" id="openResponseStyle">${responseAnswered===responseStyleIds.length?'Открыть шкалу самоописания':'Пройти шкалу самоописания · '+(responseStyleIds.length-responseAnswered)}</button></section>
  ${known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт.</p>'+matchFilters():''}
  ${modules?'<h2>Дополни профиль</h2><div class="actions">'+modules+'</div>':''}
  ${friendComparisonMarkup()}<section class="profileControls"><h2>Настройки и данные</h2><div class="actions"><button class="outline" id="profileFavorites">Любимое</button>${friendShareButton()}

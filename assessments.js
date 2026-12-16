@@ -36,11 +36,22 @@ const dereStyles=[
  ['hime','Химэдэрэ',[3,2,0,3,3,3,2,1],'Открыто ждёт признания, предпочитает задавать тон и болезненно воспринимает пренебрежение.'],
  ['genki','Гэнкидэрэ',[4,1,3,3,4,3,4,3],'Сближается через энергию, юмор и совместные занятия, легко увлекается обстановкой.']
 ]
+const dereExamples={
+ tsun:[['Тайга Айсака','ТораДора!','сначала держит окружающих на расстоянии, затем проявляет заботу делами'],['Курису Макисэ','Врата Штейна','отвечает колко и помогает, когда это важно']],
+ dere:[['Тору Хонда','Корзинка фруктов','открыто выражает поддержку'],['Марин Китагава','Эта фарфоровая кукла влюбилась','прямо показывает, что ей важен близкий человек']],
+ kuu:[['Рей Аянами','Евангелион','сдержанна и говорит о близости через поступки'],['Фрирен','Провожающая в последний путь Фрирен','выражает привязанность вниманием к конкретным мелочам']],
+ dan:[['Сёко Коми','У Коми проблемы с общением','с трудом начинает разговор и постепенно раскрывается с друзьями'],['Савако Куронума','Достучаться до тебя','стесняется в незнакомой обстановке и становится открытее по мере доверия']],
+ yan:[['Юно Гасай','Дневник будущего','привязанность превращается в контроль'],['Котоноха Кацура','Школьные дни','привязанность и ревность обостряют конфликт']],
+ hime:[['Эрина Накири','Повар-боец Сома','ожидает признания и привыкла задавать высокую планку'],['Луиза Валльер','Подручный Луизы-Нулизы','болезненно реагирует, когда окружающие ставят под сомнение её статус']],
+ genki:[['Тика Фудзивара','Госпожа Кагуя','вовлекает друзей в игры и оживляет встречи'],['Юи Хирасава','Кэйон!','сближается через общий интерес и энтузиазм']]
+}
 const assessmentDefinitions=[
- {id:'personality-types',title:'16 профилей личности',ids:fullIpipIds,description:'Буквенный код в формате INTP или ENFP и расшифровка шкал по ответам IPIP.'},
+ {id:'personality-types',title:'16 профилей личности · IPIP',ids:fullIpipIds,description:'Буквенный код в формате INTP или ENFP из ответов Большой пятёрки.'},
+ {id:'type-preferences',title:'16 типов · Четыре предпочтения',ids:preferenceIds,description:'Авторские ситуации с прямым выбором между двумя стратегиями.'},
+ {id:'type-processes',title:'16 типов · Восемь процессов',ids:processIds,description:'Авторский опросник о способах воспринимать информацию и принимать решения.'},
  {id:'response-style',title:'Стиль самоописания · IPIP',ids:responseStyleIds,description:'Отдельная шкала склонности описывать себя социально одобряемым образом.'},
  {id:'archetypes',title:'12 архетипов',ids:axes.flatMap((_,i)=>[traitId(i,0),traitId(i,1)]),description:'Литературные роли по сочетаниям черт характера.'},
- {id:'dere-style',title:'Какой у тебя тип «дере»?',ids:dereDimensions.flatMap(i=>[traitId(i,0),traitId(i,1)]),description:'Как ты показываешь близость и реагируешь на дистанцию.'}
+ {id:'dere-style',title:'Кто ты из «дере»?',ids:dereDimensions.flatMap(i=>[traitId(i,0),traitId(i,1)]),description:'Семь способов выражать близость. Результат покажет ближайший тип и пояснит, по каким чертам он подобран.'}
 ]
 function responseStyleReport(bank){
  const answers=responseStyleIds.filter(id=>validQuestionAnswer(id,bank[id]))
@@ -48,7 +59,11 @@ function responseStyleReport(bank){
  const sum=answers.reduce((score,id)=>score+(optionalQuestions.get(id).reverse?5-bank[id]:1+bank[id]),0)
  const direction=sum>65?'Чаще выбирались социально одобряемые формулировки.':
   sum<55?'Чаще отмечались слабости и поступки, которые обычно описывать труднее.':'В самоописании сочетаются одобряемые качества и признание слабостей.'
- return '<article class="factor"><h3>Социальная желательность</h3><b>'+sum+' / 100</b><p>'+direction+'</p><p>Это сумма по русской адаптации IPIP Impression Management. Границы используются для чтения результата. Нормы для этой адаптации не устанавливались. Балл показывает стиль самоописания и сам по себе не измеряет правдивость.</p><a href="https://www.ipip.ori.org/newSingleConstructsKey.htm" target="_blank" rel="noopener noreferrer">Ключ IPIP</a></article>'
+ return metricCard({title:'Социальная желательность',value:sum,min:20,max:100,hint:direction,notes:[
+  'Шкала IPIP показывает, насколько в ответах преобладают социально одобряемые формулировки. Балл описывает стиль самоотчёта.',
+  'Внимание к тому, какое впечатление оставляет твой рассказ о себе, помогает в официальном общении. Открытость о слабостях помогает точнее назвать проблемы.',
+  'Привычка показывать себя с лучшей стороны может скрывать полезные для разбора детали. Жёсткая самокритика иногда преувеличивает их значимость.'
+ ],comparison:'<p class="metricComparison"><b>Пример из сюжета</b><br>Лайт Ягами · Тетрадь смерти. Умеет производить впечатление образцового ученика, когда это помогает его целям.</p><a href="https://www.ipip.ori.org/newSingleConstructsKey.htm" target="_blank" rel="noopener noreferrer">Ключ IPIP</a>'})
 }
 function profileCoverage(profile){
  const measured=profile.filter(p=>p.value!==null)
@@ -87,40 +102,84 @@ const typePairs=[
  [2,'Организация','P','J','Гибкость','Структура']
 ]
 function personalityTypeReport(bank){
- const answers=ipipOrder.map(i=>bank['ipip:'+i])
- if(answers.some(value=>!Number.isInteger(value)||value<0||value>4))return '<p>Заверши Большую пятёрку IPIP, чтобы открыть профиль.</p>'
- const scores=ipipScores(answers)
+ const result=ipipPersonalityResult(bank)
+ if(!result)return '<p>Заверши Большую пятёрку IPIP, чтобы открыть профиль.</p>'
+ const {scores,code}=result
  const directions=typePairs.map(([factor,label,lowCode,highCode,low,high])=>({label,lowCode,highCode,low,high,value:scores[factor]}))
- const code=directions.map(({lowCode,highCode,value})=>value<30?lowCode:value>30?highCode:'X').join('')
  const mixed=directions.filter(({value})=>value>=27&&value<=33).map(({lowCode,highCode})=>lowCode+'/'+highCode)
  const poles=directions.map(({low,high,value})=>value<27?low:value>33?high:'смешанная ориентация')
+ const candidates=ipipMetricCandidates(scores)
+ const typeScores=scores.map((value,i)=>i===3?null:value)
+ const typeMatch=nearestMetric(candidates,0,c=>ipipMetricDistance(c,typeScores))
  return `<div class="typeIdentity"><p>Ориентировочный тип по IPIP</p><h3>${code}</h3><p>${poles.join(' · ')}</p>
- ${mixed.length?`<p>Близко к середине — ${mixed.join(', ')}.${code.includes('X')?' X в коде означает ровно 30 баллов.':''}</p>`:''}</div><div class="factorGrid">`+
-  directions.map(({label,lowCode,highCode,low,high,value})=>`<article class="factor"><h3>${label} · ${lowCode}/${highCode}</h3><b>${value} / 50</b><p>${lowCode} — ${low.toLowerCase()}<br>${highCode} — ${high.toLowerCase()}</p><meter min="10" max="50" value="${value}" aria-label="${label}"></meter></article>`).join('')+
-  `<article class="factor"><h3>Эмоциональная устойчивость</h3><b>${scores[3]} / 50</b><p>Дополнительная шкала без буквы в коде.</p></article></div>
+ <p>Код получен из четырёх шкал Большой пятёрки IPIP. Середина каждой шкалы — 30 из 50. 16Personalities рассчитывает тип по своему опроснику NERIS.</p>
+ ${mixed.length?`<p>Близко к середине — ${mixed.join(', ')}.${code.includes('X')?' X в коде означает ровно 30 баллов.':''}</p>`:''}
+ ${typeMatch?`<p>Близкий по сочетанию четырёх черт · <b>${escapeText(characterTitle(typeMatch.character))}</b> · ${escapeText(typeMatch.character.show)}</p>`:''}</div><div class="factorGrid">`+
+  directions.map(({label,lowCode,highCode,low,high,value},i)=>{
+   const offset=value===30?'Ровно посередине':`В сторону ${value<30?lowCode:highCode} · ${Math.abs(value-30)} из 20 от середины`
+   const hint=`${offset}\n${lowCode} — ${low.toLowerCase()}\n${highCode} — ${high.toLowerCase()}`
+   return ipipMetricCard(typePairs[i][0],`${label} · ${lowCode}/${highCode}`,value,hint,candidates)
+  }).join('')+
+  ipipMetricCard(3,'Эмоциональная устойчивость',scores[3],'Дополнительная шкала без буквы в коде.',candidates)+`</div>
   <details><summary>Как получился код</summary><p>Код приблизительно сопоставляет четыре шкалы IPIP с обозначениями MBTI. Для каждой позиции берётся направление относительно 30 баллов. Диапазон 27–33 отмечает смешанный результат. T/F здесь оценивается косвенно, по шкале доброжелательности.</p><p><a href="https://doi.org/10.1111/j.1467-6494.1989.tb00759.x" target="_blank" rel="noopener noreferrer">Исследование связи шкал</a></p></details>`
 }
 function archetypeReport(profile){
- const scores=Object.entries(archetypes).map(([name,dimensions])=>{
-  const values=dimensions.map(id=>id>=20?(profile[id-20].value===null?null:4-profile[id-20].value):profile[id].value)
-  return [name,values.some(value=>value===null)?null:values.reduce((sum,value)=>sum+value,0)/values.length]
- }).filter(([,score])=>score!==null).sort((a,b)=>b[1]-a[1])
- return '<p>Литературные роли описывают разные сочетания черт. Они могут проявляться одновременно.</p><div class="factorGrid">'+scores.map(([name,score])=>
-  '<article class="factor"><h3>'+name+'</h3><b>'+Math.round(score*25)+'%</b></article>').join('')+'</div>'
+ const values=profile.map(p=>p.value)
+ const candidates=metricCandidates(allCharacters,values)
+ const scored=Object.entries(archetypes).map(([title,role])=>({title,...role,value:meanArchetype(values,role.dimensions)}))
+  .filter(role=>role.value!==null).sort((a,b)=>b.value-a.value)
+ return '<p>Литературные роли описывают разные сочетания черт. Они могут проявляться одновременно. Раскрой карточку, чтобы прочитать описание и сравнить результат с персонажем.</p><div class="factorGrid">'+scored.map(({title,dimensions,value,notes,examples})=>{
+  const closest=nearestMetric(candidates,value,c=>meanArchetype(c.v,dimensions))
+  return metricCard({title,value,notes,comparison:roleExamples('Примеры архетипа',examples)+(closest?metricComparison(closest,metricPercent(closest.value)):'')})
+ }).join('')+'</div>'
 }
-function dereStyleReport(profile){
- const compared=dereStyles.map(([,title,expected,description])=>{
-  const pairs=dereDimensions.map((axis,i)=>[profile[axis].value,expected[i]]).filter(([observed])=>observed!==null)
-  const score=pairs.length?Math.round(100-25*pairs.reduce((sum,[a,b])=>sum+Math.abs(a-b),0)/pairs.length):0
-  return {title,description,score}
- }).sort((a,b)=>b.score-a.score)
- return '<p>Художественные архетипы показывают, как персонажи выражают чувства в аниме. Здесь сопоставляются черты из твоих ответов.</p><div class="factorGrid">'+compared.map(({title,description,score})=>
-  '<article class="factor"><h3>'+title+'</h3><b>'+score+'%</b><p>'+description+'</p></article>').join('')+'</div>'
+function roleExamples(label,examples){
+ return `<p><b>${label}</b></p><ul>${examples.map(([name,work,reason])=>`<li><b>${name}</b> · ${work} — ${reason}.</li>`).join('')}</ul>`
+}
+function assessmentGuide(id){
+ let label='',cards=''
+ if(id==='archetypes'){
+  label='Описания всех 12 архетипов'
+  cards=Object.entries(archetypes).map(([title,{notes,examples}])=>metricCard({title,notes,comparison:roleExamples('Примеры архетипа',examples)})).join('')
+ }
+ if(id==='dere-style'){
+  label='Описания всех 7 типов «дере»'
+  cards=dereStyles.map(([key,title,,description])=>metricCard({title,notes:[description,...dereMetricNotes[key]],comparison:roleExamples('Примеры типа',dereExamples[key])})).join('')
+ }
+ return label?`<details class="guidePanel"><summary>${label}</summary><div class="factorGrid">${cards}</div></details>`:''
+}
+function hasPersonalityResult(bank){
+ return [fullIpipIds,preferenceIds,processIds,traitQuestions(axes.map((_,i)=>i))].some(
+  ids=>ids.every(id=>validQuestionAnswer(id,bank[id])))
+}
+function scoreDere(profile){
+ const values=profile.map(p=>p.value)
+ const measured=dereDimensions.map((axis,i)=>({axis,i})).filter(({axis})=>values[axis]!==null)
+ const likeness=(vector,expected)=>measured.length?4-measured.reduce((sum,{axis,i})=>sum+Math.abs(vector[axis]-expected[i]),0)/measured.length:0
+ const compared=dereStyles.map(([id,title,expected,description])=>({id,title,expected,description,value:likeness(values,expected)}))
+  .sort((a,b)=>Math.round(b.value*25)-Math.round(a.value*25))
+ const winners=measured.length?compared.filter(type=>metricPercent(type.value)===metricPercent(compared[0].value)):[]
+ return {compared,likeness,winners}
+}
+function dereMatchCatalog({winners}){
+ const ids=new Set(winners.map(type=>'dere:'+type.id))
+ return [...new Set(derePresets.filter(preset=>ids.has(preset.id)).flatMap(preset=>getCollectionCharacters(preset)))]
+}
+function dereStyleReport(profile,{compared,likeness,winners}=scoreDere(profile),canMatch=false){
+ const values=profile.map(p=>p.value)
+ const lead=winners.length?`<div class="typeIdentity"><p>${winners.length===1?'Ближайший тип':'Ближайшие типы с одинаковым баллом'}</p><h3>${winners.map(type=>type.title).join(' · ')}</h3><p><b>${metricPercent(winners[0].value)}</b> · ${winners.length===1?winners[0].description:'Подробности каждого типа — в карточках ниже.'}</p></div>`:''
+ return lead+'<p>Типы «дере» описывают, как герои выражают близость. Балл показывает сходство с образом типа по восьми чертам.</p><div class="factorGrid">'+compared.map(({id,title,expected,description,value})=>{
+  const preset=derePresets.find(p=>p.id==='dere:'+id)
+  const candidates=canMatch?metricCandidates(getCollectionCharacters(preset),values):[]
+  const closest=nearestMetric(candidates,value,c=>likeness(c.v,expected))
+  return metricCard({title,value,notes:[description,...dereMetricNotes[id]],comparison:roleExamples('Примеры типа',dereExamples[id])+(closest?metricComparison(closest,metricPercent(closest.value)):'')})
+ }).join('')+'</div>'
 }
 function assessmentReport(test,profile){
  if(test.id==='response-style')return responseStyleReport(state.responses)
  if(test.id==='personality-types')return personalityTypeReport(state.responses)
+ if(test.id==='type-preferences')return preferencePersonalityReport(state.responses)
+ if(test.id==='type-processes')return processPersonalityReport(state.responses)
  if(test.id==='archetypes')return archetypeReport(profile)
- if(test.id==='dere-style')return dereStyleReport(profile)
  return null
 }

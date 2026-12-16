@@ -10,7 +10,7 @@ function escapeText(value){
  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch])
 }
 function favoriteInputs(){
- return favoriteFields.map(([key,label,help])=>`<label class="favoriteField"><b>${label}</b><small>${help}</small><textarea name="${fieldId(key)}" maxlength="500" rows="2">${escapeText(state.responses?.[fieldId(key)])}</textarea></label>`).join('')
+ return favoriteFields.map(([key,label,help])=>`<div class="favoriteField"><label><b>${label}</b><small>${help}</small><textarea name="${fieldId(key)}" maxlength="500" rows="2">${escapeText(state.responses?.[fieldId(key)])}</textarea></label>${questionHelpMarkup(fieldId(key))}</div>`).join('')
 }
 function preferences(onReturn){
  index=-1
@@ -42,6 +42,7 @@ const normalizedName=(value)=>String(value??'').normalize('NFD').toLowerCase()
  .replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC').replaceAll('ё','е')
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const titleAliases=[
+ ['Синяя тюрьма','Блю Лок','Блюлок','Blue Lock','Синяя тюрьма: Блю Лок'],
  ['ТораДора','Toradora'],['Монолог фармацевта','Kusuriya no Hitorigoto','The Apothecary Diaries'],
  ['Гуррен-Лаганн','Гуррен-Лаганн, пронзающий небеса','Gurren Lagann'],['Ребёнок идола','Oshi no Ko'],
  ['Фрирен','Провожающая в последний путь Фрирен','Frieren'],['86','Восемьдесят шесть','Eighty Six'],

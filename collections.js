@@ -119,7 +119,11 @@ const collectionPresets=[
   dimensions:[3,5,6,8,9,10,15,17,19],scenarios:[0,5,6,11],
   description:'Подбор среди членов и бывших участников Аогири по сюжету манги «Токийский гуль».',
   filter:(c,meta)=>meta.titleKey===titleKey('Токийский гуль')&&aogiriNames.has(c.name),
-  source:'https://tokyoghoul.fandom.com/wiki/Aogiri_Tree',sourceLabel:'Состав Древа Аогири'}
+  source:'https://tokyoghoul.fandom.com/wiki/Aogiri_Tree',sourceLabel:'Состав Древа Аогири'},
+ {id:'theme:blue-lock',kind:'theme',title:'Кто ты из Блю Лока?',questionCount:32,universe:titleKey(blueLockTitle),
+  dimensions:[0,1,2,3,4,5,6,7,8,10,14,19],scenarios:[],extraScenes:blueLockSituationIds,
+  description:'42 персонажа. Весь состав Blue Lock Eleven против Японии U-20, основные игроки Лиги неоэгоистов, Эго, Анри и все пять тренеров Лиги.',
+  filter:c=>blueLockCharacterIds.has(c.id),source:'https://www.crunchyroll.com/news/guides/2024/11/15/blue-lock-characters',sourceLabel:'Состав Blue Lock Eleven и соперники из U-20'}
 ]
 const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'genre',title,questionCount:16,
  filter:(c,meta)=>c.medium==='anime'&&meta.tags.includes(id)}))
@@ -163,7 +167,7 @@ function prepareCollectionTest(preset,includeManga=true){
  const catalog=getCollectionCharacters(preset,includeManga)
  if(!catalog.length)return null
  const ids=preset.scenarios?
-  [...preset.dimensions.flatMap(axis=>[traitId(axis,0),traitId(axis,1)]),...preset.scenarios.map(sceneId)]:
+  [...preset.dimensions.flatMap(axis=>[traitId(axis,0),traitId(axis,1)]),...preset.scenarios.map(sceneId),...(preset.extraScenes||[])]:
   selectUniverseQuestionPool(catalog,preset.questionCount)
  return {...preset,catalog,ids,topAxes:preset.dimensions||universeAxes(catalog)}
 }

@@ -40,10 +40,11 @@ function ipipReport(){
  const start='<section class="ipipPanel" id="big-five"><h2>Разбор характера · Большая пятёрка</h2>'
  if(answers.length<50)return start+'<p>Ответь на 50 коротких утверждений, чтобы увидеть профиль по пяти шкалам IPIP.</p><button class="outline" id="ipipStart">'+(answers.length?'Продолжить · '+answers.length+' / 50':'Пройти опросник IPIP')+'</button></section>'
  const scores=ipipScores(answers)
+ const candidates=ipipMetricCandidates(scores)
  return start+`<p>В каждой шкале 10 утверждений. Баллы от 10 до 50 отражают твои ответы, без сравнения с нормами населения.</p><div class="factorGrid">${scores.map((score,i)=>{
-  const [title,low,mixed,high,meaning]=ipipFactors[i]
+  const [title,low,mixed,high]=ipipFactors[i]
   const interpretation=score<25?low:score>35?high:mixed
-  return `<article class="factor"><div class="row"><h3>${title}</h3><b>${score} / 50</b></div><meter min="10" max="50" value="${score}" aria-label="${title}"></meter><p>${interpretation}</p><small>${meaning}</small></article>`
+  return ipipMetricCard(i,title,score,interpretation,candidates)
  }).join('')}</div><details><summary>Методика и подсчёт</summary><p>IPIP Big-Five Factor Markers, 50 утверждений в русском переводе Ольги Хюппёнен. Для прямых пунктов сумма считается по шкале от 1 до 5, для обратных шкала переворачивается. Текст интерпретации описывает тенденции в ответах. Границы 25 и 35 используются для пояснения шкалы и не являются нормативными или клиническими порогами. Шкала «Интеллект и воображение» основана на самоотчёте и не измеряет IQ.</p><p><a href="https://ipip.ori.org/Russian50-itemBigFiveFactorMarkers.htm" target="_blank" rel="noopener">Русский перевод</a> · <a href="https://ipip.ori.org/newBigFive5broadKey.htm" target="_blank" rel="noopener">Ключ IPIP</a> · <a href="https://doi.org/10.1016/j.paid.2005.01.011" target="_blank" rel="noopener">Исследование 50-пунктовой шкалы</a></p></details><button class="outline" id="ipipStart">Пересмотреть ответы IPIP</button></section>`
 }
 function ipipStep(i){
@@ -51,7 +52,7 @@ function ipipStep(i){
  if(i===ipipOrder.length)return continueAfterAnime()
  const [, , questionText]=ipipItems[ipipOrder[i]]
  const answers=state.ipip??=[]
- show(`<section class="page"><div class="row"><span class="tag">Большая пятёрка · IPIP</span><b>${total+i+1} / ${fullLength}</b></div><div class="track"><div style="width:${(total+i+1)/fullLength*100}%"></div></div><h2>${questionText}</h2><p>Выбери, насколько точно утверждение описывает твоё обычное поведение.</p>${ipipLabels.map((s,j)=>`<button class="answer ${answers[i]===j?'chosen':''}">${s}</button>`).join('')}<div class="row foot"><button id="ipipBack" class="outline">Назад</button>${state.done&&complete()&&favoritesComplete()?'<button id="ipipExit">К результатам</button>':''}</div><button id="ipipSave" class="saveLink">Сохранить ответы</button></section>`)
+ show(`<section class="page"><div class="row"><span class="tag">Большая пятёрка · IPIP</span><b>${total+i+1} / ${fullLength}</b></div><div class="track"><div style="width:${(total+i+1)/fullLength*100}%"></div></div><h2>${questionText}</h2><p>Выбери, насколько точно утверждение описывает твоё обычное поведение.</p>${questionHelpMarkup(ipipId(i))}${ipipLabels.map((s,j)=>`<button class="answer ${answers[i]===j?'chosen':''}">${s}</button>`).join('')}<div class="row foot"><button id="ipipBack" class="outline">Назад</button>${state.done&&complete()&&favoritesComplete()?'<button id="ipipExit">К результатам</button>':''}</div><button id="ipipSave" class="saveLink">Сохранить ответы</button></section>`)
  document.querySelectorAll('.answer').forEach((el,j)=>el.onclick=()=>{
   const atFrontier=i===answers.length
   answers[i]=j

@@ -46,7 +46,7 @@ function reviewAnswers(){
  index=-1
  if(!complete())return resumeQuiz()
  const fields=(rows)=>rows.map(({id,q,options,selected},i)=>
-  `<label class="reviewQuestion"><span>${i+1}. ${escapeText(q)}</span><select name="${id}">${options.map(([value,label])=>`<option value="${value}" ${value===selected?'selected':''}>${escapeText(label)}</option>`).join('')}</select></label>`
+  `<div class="reviewQuestion"><label><span>${i+1}. ${escapeText(q)}</span><select name="${id}">${options.map(([value,label])=>`<option value="${value}" ${value===selected?'selected':''}>${escapeText(label)}</option>`).join('')}</select></label>${questionHelpMarkup(id)}</div>`
  ).join('')
  const questions=state.answers.map((selected,i)=>{
   const q=question(i),options=(q.opts?[...q.opts.map(([text])=>text),'Ни один вариант не подходит']:labels).map((text,j)=>[j,text])

@@ -212,6 +212,8 @@ function applyPortraits(characters,localPortraits){
   if(Object.hasOwn(localPortraits,c.id)){
    c.gallery=localPortraits[c.id]
    c.image=c.gallery[0].image
+  }else if(Object.hasOwn(mirroredPortraits,c.image)){
+   c.image=mirroredPortraits[c.image]
   }
  }
 }
