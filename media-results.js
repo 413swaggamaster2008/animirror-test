@@ -30,7 +30,7 @@ function visibleMatches(scores,{category='',anime='',gender='',search='',showHid
  const groups=new Set()
  return scores
   .filter(c=>(showHidden?exclusions.has(characterKey(c)):!exclusions.has(characterKey(c)))&&
-   (!category||c.medium===category)&&(!anime||titleKey(c.show)===anime)&&(!gender||c.f===(gender==='f')))
+   (!category||c.medium===category||(category==='manhwa'&&c.canonSource==='manhwa'))&&(!anime||titleKey(c.show)===anime)&&(!gender||c.f===(gender==='f')))
   .map(c=>({c,relevance:searchRelevance(c,query,names,works)}))
   .filter(match=>match.relevance)
   .sort((a,b)=>b.relevance-a.relevance||(universe||anime?b.c.score-a.c.score:0))
@@ -44,7 +44,7 @@ function visibleMatches(scores,{category='',anime='',gender='',search='',showHid
 }
 
 function matchFilters(universe,catalog=allCharacters,allowMore=false){
- const categoryOptions=[...categoryLabels].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
+ const categoryOptions=[...categoryLabels,['manhwa','Только манхва']].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
  const titles=new Set(catalog.filter(c=>c.medium==='anime').map(c=>titleKey(c.show)))
  const animeOptions=animeChoices.filter(([key])=>titles.has(key)).map(([key,title])=>
   `<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')

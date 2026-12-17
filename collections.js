@@ -44,12 +44,12 @@ const themeByTitle=new Map([
  ['Сага о Винланде',['drama','historical']],['Человек-бензопила',['dark_fantasy','action']]
 ].map(([title,tags])=>[titleKey(title),tags]))
 const genreCollections=[
- ['action','Экшен',['Магическая битва','Блич','Гуррен-Лаганн','Стальной алхимик','Наруто','Акудама Драйв','Человек-бензопила','Атака титанов','Клинок, рассекающий демонов','Боец Баки','Кайдзю номер восемь']],
- ['romance','Романтика',['ТораДора!','Хоримия','Кланнад','Нана','Райский поцелуй','Эта фарфоровая кукла влюбилась','Твоя апрельская ложь','Больше, чем пара, меньше, чем любовники','Этот глупый свин не понимает мечту девочки-зайки']],
- ['fantasy','Фэнтези',['Берсерк','Фрирен','Подземелье вкусностей','Клеймор','Без игры нет жизни','Сейлор Мун','Принцесса Мононоке','Бездомный бог','О моём перерождении в слизь']],
+ ['action','Экшен',['Ветролом','Как бороться','Возвращение секты горы Хуа','Магическая битва','Блич','Гуррен-Лаганн','Стальной алхимик','Наруто','Акудама Драйв','Человек-бензопила','Атака титанов','Клинок, рассекающий демонов','Боец Баки','Кайдзю номер восемь']],
+ ['romance','Романтика',['Повторный брак императрицы','Сезоны цветения','Злодейка перевернула песочные часы','ТораДора!','Хоримия','Кланнад','Нана','Райский поцелуй','Эта фарфоровая кукла влюбилась','Твоя апрельская ложь','Больше, чем пара, меньше, чем любовники','Этот глупый свин не понимает мечту девочки-зайки']],
+ ['fantasy','Фэнтези',['Магия вернувшегося должна быть особенной','Величайший застройщик','Pick Me Up! Бесконечная гача','Берсерк','Фрирен','Подземелье вкусностей','Клеймор','Без игры нет жизни','Сейлор Мун','Принцесса Мононоке','Бездомный бог','О моём перерождении в слизь']],
  ['science_fiction','Научная фантастика',['Врата Штейна','Ковбой Бибоп','Эрго Прокси','Эксперименты Лэйн','Евангелион','Психопаспорт','Киберпанк: Бегущие по краю','86','Код Гиас']],
- ['horror','Хоррор и мистика',['Усопшие','Когда плачут цикады','Ангел кровопролития','Вампир Ди','Эльфийская песнь','Иная','Яйцо ангела','Идеальная грусть','Токийский гуль']],
- ['sports','Спорт',['Баскетбол Куроко','Волейбол!!','Синяя тюрьма','Боец Баки','Slam Dunk','Кэнган Асура']],
+ ['horror','Хоррор и мистика',['Бастард','Милый дом','Усопшие','Когда плачут цикады','Ангел кровопролития','Вампир Ди','Эльфийская песнь','Иная','Яйцо ангела','Идеальная грусть','Токийский гуль']],
+ ['sports','Спорт',['Ветролом · велогонки','Баскетбол Куроко','Волейбол!!','Синяя тюрьма','Боец Баки','Slam Dunk','Кэнган Асура']],
  ['slice_of_life','Повседневность',['Адзуманга Дайо','Кэйон!','Хёка','Одинокий рокер!','У Коми проблемы с общением','Тетрадь дружбы Нацумэ','Крутой учитель Онидзука']]
 ]
 for(const [id,,titles] of genreCollections){
@@ -81,10 +81,12 @@ const mentorNames=new Set([
  'Шизука Хирацука','Рэйли Сильверс','Кэйсин Укай','Мафую Кирису','Кисибэ','Майто Гай','Кискэ Урахара',
  'Кэнто Нанами','Аскеладд','Рэйгэн Аратака','Идзуми Кёртис','Арима','Хайсэ Сасаки','Бисквит Крюгер'
 ].map(normalizedName))
+const manhwaTitles=new Set(['Точка зрения всеведущего читателя','Возвращение секты горы Хуа','Бастард','Милый дом','Башня Бога','Бог старшей школы','Как бороться','Поднятие уровня с богами','Злодейке суждено умереть','Твоя корона','Поднятие уровня в одиночку','Лукизм','Элисид','Дворянство','Слабый герой','Боксёр','Охотник SSS-класса','Легенда о Северном клинке','Крушитель','Однажды я стала принцессой',...roster23.filter(row=>row[1]==='manhwa').map(row=>row[0])])
 const rosterByTitle=new Map()
 for(const c of allCharacters){
  const key=titleKey(c.show),name=normalizedName(c.name)
  if(!rosterByTitle.has(key))rosterByTitle.set(key,[])
+ if(manhwaTitles.has(c.show))c.canonSource='manhwa'
  rosterByTitle.get(key).push(c)
  c.eras=c.medium==='anime'||c.medium==='print'?[...UNIVERSE_META.get(key).eras]:[]
  c.characterTags??=[]
@@ -100,6 +102,9 @@ const collectionPresets=[
   id:'era:'+era,kind:'era',title,questionCount,allowMultipleStagesInTop:false,
   filter:(c,meta)=>meta.isCult&&c.eras.includes(era),source:contestSources[era]
  })),
+ {id:'theme:manhwa',kind:'theme',title:'Кто ты из манхв?',questionCount:20,allowMultipleStagesInTop:false,
+  description:'Сравнение с героями корейских манхв. Для одного произведения выбери его в поиске по тайтлам.',
+  filter:c=>c.canonSource==='manhwa'&&(c.medium==='print'||!mediaCast.some(other=>other.characterGroup===c.characterGroup&&other.medium==='print'))},
  {id:'theme:cult-manga',kind:'theme',title:'Культовая манга и манхва',questionCount:20,allowMultipleStagesInTop:false,
   filter:c=>c.canonSource==='manga'||c.medium==='print'},
  {id:'theme:growth',kind:'theme',title:'Сильное развитие характера',questionCount:18,allowMultipleStagesInTop:false,
@@ -126,7 +131,7 @@ const collectionPresets=[
   filter:c=>blueLockCharacterIds.has(c.id),source:'https://www.crunchyroll.com/news/guides/2024/11/15/blue-lock-characters',sourceLabel:'Состав Blue Lock Eleven и соперники из U-20'}
 ]
 const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'genre',title,questionCount:16,
- filter:(c,meta)=>c.medium==='anime'&&meta.tags.includes(id)}))
+ filter:(c,meta)=>(c.medium==='anime'||c.canonSource==='manhwa')&&meta.tags.includes(id)}))
 const fighterWorks=new Set(['Боец Баки','Кэнган Асура','Драгонболл','Магическая битва','Клинок, рассекающий демонов','Блич','Клеймор','Ю Ю Хакушо'].map(titleKey))
 const dereCollection='https://shikimori.io/collections/3256-interaktiv-lyubimye-personazhi-po-arhetipam'
 const dereSources={
@@ -161,7 +166,15 @@ function titlePreset(universe){
 }
 function getCollectionCharacters(preset,includeManga=true){
  const catalog=preset.kind==='title'?(rosterByTitle.get(preset.universe)||[]):allCharacters
- return catalog.filter(c=>(includeManga||c.medium!=='print')&&preset.filter(c,UNIVERSE_META.get(titleKey(c.show))))
+ const matches=catalog.filter(c=>(includeManga||c.medium!=='print')&&preset.filter(c,UNIVERSE_META.get(titleKey(c.show))))
+ if(preset.kind!=='title')return matches
+ const seen=new Set()
+ return matches.filter(c=>{
+  const id=c.isStage?c.id:c.characterGroup
+  if(seen.has(id))return false
+  seen.add(id)
+  return true
+ })
 }
 function prepareCollectionTest(preset,includeManga=true){
  const catalog=getCollectionCharacters(preset,includeManga)

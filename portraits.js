@@ -214,6 +214,13 @@ function applyPortraits(characters,localPortraits){
    c.image=c.gallery[0].image
   }else if(Object.hasOwn(mirroredPortraits,c.image)){
    c.image=mirroredPortraits[c.image]
+   const alternate=extraPortraits[c.id]
+   if(alternate){
+    const [slug,url]=alternate
+    c.gallery=[{image:mirroredPortraits[url],source:'https://shikimori.io/characters/'+slug},{image:c.image,source:c.portraitSource||c.source}]
+    c.image=c.gallery[0].image
+    c.portraitSource=c.gallery[0].source
+   }
   }
  }
  for(const c of characters){
@@ -221,6 +228,7 @@ function applyPortraits(characters,localPortraits){
   const primary=characters.find(x=>x.id===sharedProfiles.get(c.id))
   if(primary?.image){
    c.image=primary.image
+   if(primary.gallery)c.gallery=primary.gallery
    c.portraitSource=primary.portraitSource||primary.source
   }
  }
@@ -267,7 +275,7 @@ async function backupPortrait(img){
  img.src=src
 }
 function credit(c){
- const source=c.gallery?.length?c.source:c.portraitSource||c.source
+ const source=c.gallery?.[0]?.source||c.portraitSource||c.source
  if(!source&&!c.image)return '<small class="credit">Источник уточняется</small>'
  const site=source?new URL(source).hostname.replace(/^www\./,''):''
  const label=({'shikimori.io':'Shikimori','imdb.com':'IMDb','ngnl.jp':'No Game No Life','animeclick.it':'AnimeClick'})[site]||site
@@ -291,7 +299,7 @@ function portraitGallery(c,index){
  return `<figure class="portraitGallery" data-gallery="${index}" data-frame="0">
   <img src="${escapeText(first.image)}" alt="${escapeText(c.name)}" loading="lazy" decoding="async">
   ${controls}
-  <figcaption><a data-gallery-source${first.source?' href="'+escapeText(first.source)+'"':' hidden'} target="_blank" rel="noopener noreferrer">Кадр в Pinterest</a></figcaption>
+  <figcaption><a data-gallery-source${first.source?' href="'+escapeText(first.source)+'"':' hidden'} target="_blank" rel="noopener noreferrer">Источник кадра</a></figcaption>
  </figure>`
 }
 

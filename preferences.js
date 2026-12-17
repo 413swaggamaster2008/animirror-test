@@ -42,6 +42,20 @@ const normalizedName=(value)=>String(value??'').normalize('NFD').toLowerCase()
  .replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC').replaceAll('ё','е')
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const titleAliases=[
+ ['Ветролом','Wind Breaker','Ветролом аниме','Ветролом Япония','Бофурин'],
+ ['Ветролом · велогонки','Ветролом манхва','Ветролом велосипеды','Ветролом Корея','Wind Breaker manhwa','Wind Breaker webtoon','Wind Breaker cycling','Хаммингбёрд'],
+ ['Величайший застройщик','The Greatest Estate Developer','Лучший в мире инженер','Величайший девелопер','Величайший в мире инженер'],
+ ['Повторный брак императрицы','The Remarried Empress','Императрица, вышедшая замуж во второй раз','Второй брак императрицы'],
+ ['Pick Me Up! Бесконечная гача','Pick Me Up','Бесконечная гача','Подними меня','Pick Me Up Infinite Gacha'],
+ ['Сезоны цветения','Seasons of Blossom','Времена цветения','Сезоны расцвета'],
+ ['Злодейка перевернула песочные часы','The Villainess Turns the Hourglass','Злодейка переворачивает песочные часы'],
+ ['Магия вернувшегося должна быть особенной','A Returner’s Magic Should Be Special','Магия вернувшегося должна быть особой'],
+ ['Бастард','Bastard','Ублюдок'],['Милый дом','Sweet Home'],['Как бороться','Viral Hit','How to Fight','Борьба в прямом эфире'],
+ ['Возвращение секты горы Хуа','Return of the Mount Hua Sect','Возвращение Хуашань','Return of the Blossoming Blade'],
+ ['Крутой учитель Онидзука','ГТО','GTO','Great Teacher Onizuka'],['Хеллсинг','Hellsing','Хельсинг'],
+ ['Эксперименты Лэйн','Эксперименты Лейн','Serial Experiments Lain'],['Человек-дьявол: Плакса','Devilman Crybaby'],
+ ['Эрго Прокси','Ergo Proxy'],['Райский поцелуй','Paradise Kiss'],['Нана','Nana'],['Триган','Trigun'],['Кланнад','Clannad'],
+ ['Усопшие','Shiki'],['Пожиратель душ','Soul Eater'],['Эльфийская песнь','Elfen Lied'],['Когда плачут цикады','Higurashi no Naku Koro ni'],
  ['Синяя тюрьма','Блю Лок','Блюлок','Blue Lock','Синяя тюрьма: Блю Лок'],
  ['ТораДора','Toradora'],['Монолог фармацевта','Kusuriya no Hitorigoto','The Apothecary Diaries'],
  ['Гуррен-Лаганн','Гуррен-Лаганн, пронзающий небеса','Gurren Lagann'],['Ребёнок идола','Oshi no Ko'],

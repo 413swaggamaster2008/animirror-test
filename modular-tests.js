@@ -198,7 +198,8 @@ function wireTestCatalog(){
   if(!test){$('universeStatus').textContent='По этому запросу нет тайтлов.';return}
   const remaining=buildTestSession(test.ids,state.responses).remainingIds.length
   const count=test.catalog.length
-  const scope=count===1?'Один герой в базе':count+' профилей в базе'
+  const noun={one:'профиль',few:'профиля',many:'профилей'}[new Intl.PluralRules('ru').select(count)]
+  const scope=count+' '+noun+' в базе'
   $('universeStatus').textContent=scope+' · '+(remaining?'Осталось вопросов: '+remaining:'Готов результат')
  }
  function updateTitles(){
@@ -209,7 +210,9 @@ function wireTestCatalog(){
   const anime=filtered.filter(([key])=>animeTitles.has(key))
   const other=filtered.filter(([key])=>!animeTitles.has(key))
   const group=(label,titles)=>titles.length?`<optgroup label="${label}">${titles.map(([key,title])=>`<option value="${escapeText(key)}">${escapeText(title)}</option>`).join('')}</optgroup>`:''
-  choice.innerHTML=group('Аниме',anime)+group('Манга и манхва',other)
+  const korean=other.filter(([,title])=>manhwaTitles.has(title))
+  const manga=other.filter(([,title])=>!manhwaTitles.has(title))
+  choice.innerHTML=group('Аниме',anime)+group('Манхва',korean)+group('Манга',manga)
   choice.value=filtered.some(([key])=>key===previous)?previous:(anime[0]||other[0])?.[0]||''
   updateSummary()
  }
