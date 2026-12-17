@@ -61,17 +61,31 @@ function matchFilters(universe,catalog=allCharacters,allowMore=false){
  </section>`
 }
 
+function explainMatch(c,v){
+ const {weights,coverage}=c.evidence
+ const measured=range.filter(k=>c.delta[k]!=null)
+ const order=measured.sort((a,b)=>c.delta[b]-c.delta[a]||weights[b]-weights[a])
+ const close=order.filter(k=>c.delta[k]<=.5).sort((a,b)=>weights[b]-weights[a])
+ const conflicts=order.filter(k=>c.delta[k]>2)
+ const line=k=>axes[k][0]+' · '+Math.round(v[k]*25)+'% у тебя, '+25*c.v[k]+'% у героя'
+ return '<p>Сравнили '+order.length+' из 20 черт. Близки по '+close.length+' из них (разница до 12,5 п. п.). Расхождений больше 50 п. п. — '+conflicts.length+'.</p>'+
+ (close.length?'<b>Ближе всего по важным чертам</b><p>'+close.slice(0,3).map(line).join('<br>')+'</p>':'')+
+ (c.delta[order[0]]>.5?'<b>Самые заметные различия</b><p>'+order.filter(k=>c.delta[k]>.5).slice(0,3).map(line).join('<br>')+'</p>':'')+
+ (c.penalty?'<p>Самое сильное расхождение с учётом ответов снизило оценку характера на '+(c.penalty*100).toFixed(1)+'% от расчётной.</p>':'')+
+ (coverage<1?'<p>Предварительный результат. Пока мало данных, оценка характера ограничена сверху ('+Math.round(coverage*100)+'%). Дополни профиль, чтобы уточнить её.</p>':'')+
+ '<details class="gapReport"><summary>Все черты и их вес</summary><p>Сначала показаны наибольшие различия. Вес определяет вклад в средний квадрат разницы. Он выше у отличительных черт с несколькими согласованными ответами. Похожие шкалы получают меньше веса.</p>'+
+ '<table><thead><tr><th>Черта</th><th>Ты</th><th>Герой</th><th>Вес</th></tr></thead><tbody>'+
+ order.map(k=>'<tr><td>'+axes[k][0]+'</td><td>'+Math.round(v[k]*25)+'%</td><td>'+25*c.v[k]+'%</td><td>'+(weights[k]*100).toFixed(1)+'%</td></tr>').join('')+
+ '</tbody></table><p>Сходство с авторским профилем героя не показывает вероятность. При среднем квадратическом отклонении в 1,35 деления из 4 исходная оценка равна 50%. Разрыв больше двух делений дополнительно снижает её максимум на 40%. Пропуски не считаются совпадениями.</p></details>'
+}
 function matchCard(c,i,v,hidden,related=[]){
- const closest=sorted(k=>-c.delta[k]+.01*Math.abs(v[k]-2)).filter(k=>c.delta[k]!==null),different=closest.at(-1)
  const info=credit(c)
  const reason=c.bonus?' · Учтено в порядке выдачи: любимое':''
  const canon=c.canonLabel?'<small>Первоисточник · '+escapeText(c.canonLabel)+'</small>':''
  const alternatives=related.length?'<p><b>Другой профиль личности</b><br>'+related.map(profile=>escapeText(characterTitle(profile))+' · '+Math.round(profile.score)+'%').join('<br>')+'</p>':''
  return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person"><span class="personName">${escapeText(characterTitle(c))}</span><small>${escapeText(c.show)} · ${categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
  ${canon}
- ${portraitGallery(c,i)}${info}<p>${c.bio}</p><b>Больше всего общего</b>
- <p>${closest.slice(0,3).map(k=>axes[k][0]+' ('+Math.round(v[k]*25)+'% у тебя, '+c.v[k]*25+'% у персонажа)').join(' · ')}</p>
- ${different===undefined?'':`<b>Главное различие</b><p>${axes[different][0]} — у тебя ${Math.round(v[different]*25)}%, у персонажа ${25*c.v[different]}%.</p>`}
+ ${portraitGallery(c,i)}${info}<p>${c.bio}</p>${explainMatch(c,v)}
  ${alternatives}
  <small>Характер ${Math.round(c.base)}%${c.appearanceWeight?' · Внешность ≈ '+Math.round(c.appearance)+'%':''}${reason}</small>
  <div class="matchCardActions"><button type="button" class="outline" data-visibility="${i}">${hidden?'Вернуть в подбор':'Не знаю · скрыть'}</button></div>

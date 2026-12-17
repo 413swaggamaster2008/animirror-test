@@ -11,7 +11,7 @@ $('profileHome').onclick=showModularProfile
 const showAbout=()=>modal(`<h2>Как это работает</h2>
 <p>Вспомни, как ты обычно поступаешь за последние полгода. Выбирай вариант, который ближе к твоим обычным реакциям. Ответ можно изменить.</p>
 <h3>166 вопросов в общем банке</h3><p>В общем профиле 80 утверждений, 16 ситуаций, 20 уточнений и 50 вопросов «Большой пятёрки» IPIP. Глубокий тест выбирает шесть уточнений. Остальные можно открыть через «Продолжить отвечать» в профиле. «Любимое» и шкала самоописания заполняются отдельно.</p>
-<h3>Откуда берётся процент?</h3><p>Каждый ответ уточняет одну или несколько из 20 черт. При сравнении больше веса получают черты, которые заметно выделяются в твоих ответах. Процент показывает сходство с авторским описанием персонажа. Если добавишь внешность, она даст 5% итоговой оценки.</p>
+<h3>Откуда берётся процент?</h3><p>Каждый ответ уточняет одну или несколько из 20 черт. Больше весят устойчивые, отличительные черты. Связанные между собой шкалы получают меньший вес. Процент показывает сходство с авторским описанием персонажа. Если добавишь внешность, она даст до 5% итоговой оценки.</p>
 <h3>Приватность</h3><p>Ответы хранятся в этом браузере. В профиле можно сохранить JSON с прогрессом, внешностью и списком скрытых персонажей. «Поделиться сайтом» копирует адрес теста, а ссылка для сравнения включает имя и округлённые оценки 20 черт.</p>`)
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',2800)}
 async function share(msg=''){let url=location.origin+location.pathname;try{if(navigator.share)return await navigator.share({title:'youknowitsme',text:msg||'Тесты о характере',url});await navigator.clipboard.writeText((msg?msg+' ':'')+url);toast(msg?'Итог и ссылка скопированы':'Ссылка скопирована')}catch(e){if(e.name!=='AbortError')prompt('Скопируй текст',msg+' '+url)}}
@@ -52,41 +52,64 @@ function values(){
 function question(i){if(i<96)return qs[i];let k=state.extra[i-96];return {k,q:axes[k][5]}}
 const range=axes.map((_,i)=>i)
 const sorted=fn=>range.slice().sort((a,b)=>fn(b)-fn(a))
+// One reference distribution for all filters. Each identity contributes once.
+const referenceCast=[...new Map(allCharacters.map(c=>[c.characterGroup,c])).values()]
 const castStats=range.map(k=>{
- const mean=cast.reduce((sum,c)=>sum+c.v[k],0)/cast.length
- const sd=Math.sqrt(cast.reduce((sum,c)=>sum+(c.v[k]-mean)**2,0)/cast.length)
- return {mean,sd:Math.max(.7,sd)}
+ const mean=referenceCast.reduce((sum,c)=>sum+c.v[k],0)/referenceCast.length
+ const sd=Math.sqrt(referenceCast.reduce((sum,c)=>sum+(c.v[k]-mean)**2,0)/referenceCast.length)
+ return {mean,sd:sd||1}
 })
-function matchWeights(v,profile){
- return castStats.map(({mean,sd},k)=>{
-  if(v[k]==null)return 0
-  const distinctiveness=Math.min(2.5,Math.abs(v[k]-mean)/sd)
-  const confidence=profile?.[k]?Math.min(1,.4+.6*profile[k].confidence):1
-  return confidence*(1+.9*distinctiveness)/(sd**.65)
+const redundancy=castStats.map((a,k)=>{
+ let overlap=0
+ castStats.forEach((b,j)=>{
+  if(k===j)return
+  const r=referenceCast.reduce((sum,c)=>sum+(c.v[k]-a.mean)*(c.v[j]-b.mean),0)/(referenceCast.length*a.sd*b.sd)
+  overlap+=r*r
  })
+ return 1/Math.sqrt(1+overlap)
+})
+const matchWeight={halfDistance:1.35,conflict:.4,appearance:.05}
+function matchEvidence(v,profile){
+ const support=v.map((x,k)=>{
+  if(x==null)return 0
+  const p=profile?.[k]
+  return p?p.confidence/(1+.25*p.spread):1
+ })
+ const weights=castStats.map(({mean,sd},k)=>{
+  if(!support[k])return 0
+  const distinctiveness=Math.min(2,Math.abs(v[k]-mean)/sd)
+  return support[k]*redundancy[k]*(1+.35*distinctiveness)
+ })
+ const total=weights.reduce((a,b)=>a+b,0)
+ if(!total)return null
+ const effective=support.reduce((a,b)=>a+b,0)
+ return {weights:weights.map(w=>w/total),support,effective,coverage:.45+.55*Math.min(1,effective/12)}
 }
-const matchWeight={distance:.83,direction:.17,appearance:.05}
+function scoreGaps(delta,evidence){
+ let mse=0,conflict=0
+ for(let k=0;k<delta.length;k++){
+  const d=delta[k]
+  if(d==null)continue
+  mse+=evidence.weights[k]*d*d
+  if(d>2)conflict=Math.max(conflict,evidence.support[k]*((d-2)/2)**2)
+ }
+ const penalty=matchWeight.conflict*conflict
+ const base=100*2**(-mse/matchWeight.halfDistance**2)*(1-penalty)*evidence.coverage
+ return {base,penalty}
+}
 function rank(v,look=false,catalog=cast,favorites=readFavorites(),profile){
- let a=state.look||{}
- const weights=matchWeights(v,profile), totalWeight=weights.reduce((sum,w)=>sum+w,0)
- if(!totalWeight)return []
- const tendency=v.map((x,k)=>x==null?0:(x-castStats[k].mean)/castStats[k].sd)
- const userLength=Math.hypot(...tendency)
+ const a=state.look||{},evidence=matchEvidence(v,profile)
+ if(!evidence)return []
  return catalog.map(c=>{
  const delta=v.map((x,i)=>x==null?null:Math.abs(x-c.v[i]))
- const distance=Math.sqrt(delta.reduce((s,x,k)=>s+weights[k]*x*x,0)/totalWeight)/4
- const style=c.v.map((x,k)=>v[k]==null?0:(x-castStats[k].mean)/castStats[k].sd)
- const length=Math.hypot(...style)
- const direction=userLength&&length?Math.min(1,Math.max(-1,style.reduce((sum,x,k)=>sum+x*tendency[k],0)/(userLength*length))):1
- const reliability=Math.min(1,userLength/3,length/3)
- const base=100*(1-matchWeight.distance*distance-matchWeight.direction*reliability*(1-direction)/2)
+ const {base,penalty}=scoreGaps(delta,evidence)
  let parts=[];if(a.h&&c.h)parts.push(Math.max(0,1-Math.abs(c.h-a.h)/40));for(let k of ['hair','eyes'])if(a[k]&&c[k])parts.push(+(c[k]===a[k]))
  let appearance=parts.length?100*parts.reduce((a,b)=>a+b)/parts.length:null
  const appearanceWeight=look&&c.medium==='anime'?matchWeight.appearance*(parts.length/3):0
  const score=base+appearanceWeight*((appearance??base)-base)
  const bonus=favoriteBonus(c,favorites)
  const priority=score+bonus
- return {...c,base,score,priority,appearance,appearanceWeight,bonus,delta}
+ return {...c,base,score,priority,appearance,appearanceWeight,bonus,delta,evidence,penalty}
  }).sort((a,b)=>b.priority-a.priority||b.score-a.score)
 }
 function rankPartialProfile(profile,catalog=cast,favorites=readFavorites()){
@@ -144,14 +167,16 @@ function result(){
  ${friendComparisonMarkup()}
  <div class="actions"><button class="outline" id="modCatalog">Выбор тестов</button><button class="outline" id="export">Сохранить ответы</button><button class="outline" id="review">Изменить ответы</button><button id="load">Загрузить ответы</button><button class="muted" id="reset">Пройти заново</button></div>
  <div class="matchAppearance">${friendShareButton()}${hasLook?'<label class="check"><input id="use" type="checkbox" '+(state.use?'checked':'')+'>Учитывать внешность</label>':''}<button id="edit">Изменить внешность</button></div>
+ <button id="decisionTest" class="outline">Уточнить сходство · Как ты поступишь? (${moduleCounts(testDefinitions.get("decisions"))}/12)</button>
  ${matchFilters()}
- <details class="reason"><summary>Как считается сходство?</summary><p>Характер сравнивается по 20 чертам. Внешность даёт до 5% оценки для героев аниме. Её вес зависит от числа общих известных параметров. Любимые произведения и персонажи добавляют до 5 баллов к порядку выдачи. Показанный процент отражает сходство по характеру и выбранной внешности. Это развлекательное сравнение с авторскими профилями.</p></details>
+ <details class="reason"><summary>Как считается сходство?</summary><p>Характер сравнивается по 20 чертам. Большие расхождения учитываются в квадрате. Самая сильная противоположность дополнительно снижает оценку. При малом числе ответов результат предварительный. Внешность даёт до 5% оценки для героев аниме. Её вес зависит от числа общих известных параметров. Любимые произведения и персонажи добавляют до 5 баллов к порядку выдачи. Показанный процент отражает сходство по характеру и выбранной внешности. Это развлекательное сравнение с авторскими профилями.</p></details>
  ${ipipReport()}</section>`)
  $('export').onclick=exportAnswers;$('load').onclick=loadAnswers;$('review').onclick=reviewAnswers
  $('ipipStart').onclick=()=>ipipStep(0)
  $('modCatalog').onclick=showTestCatalog
  $('edit').onclick=appearance;$('reset').onclick=reset
- bindMatches(v,favorites)
+ $('decisionTest').onclick=()=>openModularTest(testDefinitions.get('decisions'))
+ bindMatches(v,favorites,{profile:computeProfileFromBank(snapshotProgress(state).responses)})
  wireFriendComparison(result)
  wirePersonalityTestLinks()
 }

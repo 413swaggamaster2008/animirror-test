@@ -28,6 +28,7 @@ const thematicDefinitions=[
 ]
 const testDefinitions=new Map(thematicDefinitions.map(([id,title,dimensions,scenarios])=>
  [id,{id,title,dimensions,ids:[...traitQuestions(dimensions),...scenarios.map(sceneId)]}]))
+registerDecisions()
 const fullIpipIds=ipipOrder.map(i=>'ipip:'+i)
 const expressIndices=new Set([0,1,2,5,6,10,11,12,16,17,20,21,22,26,27,30,31,32,33,34,40,41,42,47,48])
 const expressIpipIds=ipipOrder.filter(i=>expressIndices.has(i)).map(i=>'ipip:'+i)
@@ -50,7 +51,7 @@ function optionalAnsweredCount(bank=state.responses){
 }
 function computeProfileFromBank(bank,extraScenes=[]){
  const buckets=axes.map(()=>[])
- const extraIds=new Set(extraScenes)
+ const extraIds=new Set([...decisionIds,...extraScenes])
  for(const [id,n] of Object.entries(bank||{})){
   if(!validQuestionAnswer(id,n))continue
   const isExtra=extraIds.has(id)
@@ -315,7 +316,7 @@ function showModuleResult(test){
  ${special!==null?special:ipip?ipipModuleResult(test):moduleTraitSummary(local,test.catalog)}
  ${typeMethod?personalityMethodComparison(state.responses):''}
  ${dereRelated&&!dereUnlocked?'<p>Подбор персонажей откроется после полного IPIP, одного из двух других тестов на 16 типов или заполнения основных черт «Моего профиля».</p><button id="derePersonality" class="outline">К тестам на личность</button>':''}
- ${showsMatches&&known?'<p>'+ (dereGeneral?'':known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+dereFilter+matchFilters(test.universe,catalog,true):''}
+ ${showsMatches&&known?'<p>'+ (dereGeneral?'':known<12?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из '+axes.length+' черт характера.</p>'+dereFilter+matchFilters(test.universe,catalog,true):''}
  ${typeMethod?'<button id="typeOpenDere" class="outline">Кто ты из «дере»?</button>':''}
  ${friendComparisonMarkup()}${friendShareButton()}${assessmentTools()}${test.id==='ipip-express'?'<button id="modFullIpip" class="outline">Продолжить полный IPIP</button>':''}</section>`)
  wireAssessmentTools()
@@ -360,7 +361,7 @@ function showModularProfile(){
  ${ipip?'<h2>Большая пятёрка IPIP</h2>'+ipipModuleResult(ipip):'<p>Пройди «Большую пятёрку IPIP» для разбора по пяти факторам.</p>'}
  <section><h2>Качество ответов</h2><div class="factorGrid">${profileCoverage(profile)}${responseStyleReport(state.responses)}</div>
  <button class="outline" id="openResponseStyle">${responseAnswered===responseStyleIds.length?'Открыть шкалу самоописания':'Пройти шкалу самоописания · '+(responseStyleIds.length-responseAnswered)}</button></section>
- ${known?'<p>'+ (known<3?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт.</p>'+matchFilters():''}
+ ${known?'<p>'+ (known<12?'Предварительное совпадение. ':'')+'Сравнение по '+known+' из 20 черт.</p>'+matchFilters():''}
  ${modules?'<h2>Дополни профиль</h2><div class="actions">'+modules+'</div>':''}
  ${friendComparisonMarkup()}<section class="profileControls"><h2>Настройки и данные</h2><div class="actions"><button class="outline" id="profileFavorites">Любимое</button>${friendShareButton()}
  <button class="outline" id="themeToggle">${currentTheme==='dark'?'Светлая тема':'Тёмная тема'}</button><button class="outline" id="load">Загрузить ответы</button>
