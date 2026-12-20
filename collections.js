@@ -127,8 +127,8 @@ const collectionPresets=[
   source:'https://tokyoghoul.fandom.com/wiki/Aogiri_Tree',sourceLabel:'Состав Древа Аогири'},
  {id:'theme:blue-lock',kind:'theme',title:'Кто ты из Блю Лока?',questionCount:32,universe:titleKey(blueLockTitle),
   dimensions:[0,1,2,3,4,5,6,7,8,10,14,19],scenarios:[],extraScenes:blueLockSituationIds,
-  description:'41 персонаж. Игроки Blue Lock Eleven против Японии U-20, основные игроки Лиги неоэгоистов, Эго, Анри и все пять тренеров Лиги.',
-  filter:c=>blueLockCharacterIds.has(c.id),source:'https://www.crunchyroll.com/news/guides/2024/11/15/blue-lock-characters',sourceLabel:'Состав Blue Lock Eleven и соперники из U-20'}
+  description:'53 персонажа. В результатах можно выбрать Англию, Нигерию или Францию U-20. В общем списке также есть игроки Японии, Лига неоэгоистов, Эго и Анри. В описаниях есть спойлеры манги.',
+  filter:c=>blueLockCharacterIds.has(c.id),source:'https://shikimori.io/mangas/114745-blue-lock/characters',sourceLabel:'Персонажи манги Blue Lock'}
 ]
 const genrePresets=genreCollections.map(([id,title])=>({id:'genre:'+id,kind:'genre',title,questionCount:16,
  filter:(c,meta)=>(c.medium==='anime'||c.canonSource==='manhwa')&&meta.tags.includes(id)}))

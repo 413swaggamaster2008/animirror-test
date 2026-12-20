@@ -43,6 +43,9 @@ function visibleMatches(scores,{category='',anime='',gender='',search='',showHid
   .slice(0,limit).map(({c})=>c)
 }
 
+function hasBlueTeams(catalog){
+ return catalog.some(c=>c.u20)&&catalog.every(c=>c.show===blueLockTitle)
+}
 function matchFilters(universe,catalog=allCharacters,allowMore=false){
  const categoryOptions=[...categoryLabels,['manhwa','Только манхва']].map(([id,label])=>`<option value="${id}">${label}</option>`).join('')
  const titles=new Set(catalog.filter(c=>c.medium==='anime').map(c=>titleKey(c.show)))
@@ -52,6 +55,7 @@ function matchFilters(universe,catalog=allCharacters,allowMore=false){
   <div class="matchFilters matchResultFilters">
    <label ${universe?'hidden':''}>Категория<select id="matchCategory"><option value="">Все категории</option>${categoryOptions}</select></label>
    <label ${universe?'hidden':''}>Выбрать аниме<select id="matchAnime"><option value="">Любое аниме</option>${animeOptions}</select></label>
+   ${hasBlueTeams(catalog)?'<label>Сборная U-20<select id="matchTeam"><option value="">Все персонажи</option>'+Object.keys(blueLockTeams).map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</select></label>':''}
    <label>Пол персонажей<select id="matchGender"><option value="">Все персонажи</option><option value="f">Женские</option><option value="m">Мужские</option></select></label>
    <label>Поиск<input type="search" id="search" placeholder="Имя или произведение" maxlength="160"></label>
   </div>
@@ -83,9 +87,9 @@ function matchCard(c,i,v,hidden,related=[]){
  const reason=c.bonus?' · Учтено в порядке выдачи: любимое':''
  const canon=c.canonLabel?'<small>Первоисточник · '+escapeText(c.canonLabel)+'</small>':''
  const alternatives=related.length?'<p><b>Другой профиль личности</b><br>'+related.map(profile=>escapeText(characterTitle(profile))+' · '+Math.round(profile.score)+'%').join('<br>')+'</p>':''
- return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person"><span class="personName">${escapeText(characterTitle(c))}</span><small>${escapeText(c.show)} · ${categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
+ return `<details class="matchCard"><summary class="row"><span class="position">${i+1}</span>${photo(c,false)}<span class="person"><span class="personName">${escapeText(characterTitle(c))}</span><small>${escapeText(c.show)} · ${c.u20?c.u20+" U-20":categoryLabels.get(c.medium)}</small></span><strong>${Math.round(c.score)}%</strong></summary>
  ${canon}
- ${portraitGallery(c,i)}${info}<p>${c.bio}</p>${explainMatch(c,v)}
+ ${portraitGallery(c,i)}${info}<p>${c.bio}</p>${pdbNote(c)}${explainMatch(c,v)}
  ${alternatives}
  <small>Характер ${Math.round(c.base)}%${c.appearanceWeight?' · Внешность ≈ '+Math.round(c.appearance)+'%':''}${reason}</small>
  <div class="matchCardActions"><button type="button" class="outline" data-visibility="${i}">${hidden?'Вернуть в подбор':'Не знаю · скрыть'}</button></div>
@@ -97,6 +101,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
  const showHidden=$('showHidden'),list=$('lists')
  const more=allowMore?$('matchMore'):null
  const collapse=allowMore?$('matchCollapse'):null
+ const team=hasBlueTeams(catalog)?$('matchTeam'):null
  const catalogKeys=new Set(catalog.map(characterKey))
  const calculate=()=>profile?rankPartialProfile(profile,catalog,favorites):rank(v,state.use,catalog,favorites)
  let scores=calculate(),shown=[],limit=maxMatches
@@ -105,7 +110,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
   $('hiddenControl').hidden=!hidden.length
   $('hiddenCount').textContent='('+hidden.length+')'
   if(!hidden.length)showHidden.checked=false
-  const matches=visibleMatches(scores,{category:category.value,anime:anime.value,gender:gender.value,search:search.value,
+  const matches=visibleMatches(team?.value?scores.filter(c=>c.u20===team.value):scores,{category:category.value,anime:anime.value,gender:gender.value,search:search.value,
    showHidden:showHidden.checked,hidden,universe,limit:allowMore?Infinity:maxMatches})
   const start=append?shown.length:0
   shown=matches.slice(0,limit)
@@ -134,6 +139,7 @@ function bindMatches(v,favorites,{catalog=allCharacters,profile,universe='',allo
   resetLimit()
  }
  anime.onchange=()=>{category.value=anime.value?'anime':category.value;resetLimit()}
+ if(team)team.onchange=resetLimit
  gender.onchange=search.oninput=showHidden.onchange=resetLimit
  if(more)more.onclick=()=>{limit+=maxMatches;draw(true)}
  if(collapse)collapse.onclick=()=>{resetLimit();more.focus()}

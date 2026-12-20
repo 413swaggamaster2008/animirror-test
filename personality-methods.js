@@ -176,7 +176,7 @@ function personalityMethodComparison(bank){
  <li><b>Четыре предпочтения</b> · 24 авторские ситуации. Каждая буква выводится из сравнения двух стратегий напрямую.</li>
  <li><b>Восемь процессов</b> · 32 авторских утверждения. Код подбирается по сочетанию ведущего и вспомогательного процессов.</li>
  </ul><p>У двух новых опросников авторские вопросы и правила подсчёта. 16Personalities использует отдельный опросник NERIS.</p>
- <p><a href="https://www.myersbriggs.org/my-mbti-personality-type/the-mbti-preferences/">Четыре пары</a> · <a href="https://www.myersbriggs.org/unique-features-of-myers-briggs/type-dynamics-overview/">Динамика процессов</a> · <a href="https://www.16personalities.com/articles/our-theory/">Методика NERIS</a></p></details></section>`
+ <p><a href="https://www.myersbriggs.org/my-mbti-personality-type/the-mbti-preferences/">Четыре пары</a> · <a href="https://www.myersbriggs.org/unique-features-of-myers-briggs/type-dynamics-overview/">Динамика процессов</a> · <a href="https://www.16personalities.com/articles/our-theory/">Методика NERIS</a></p></details>${pdbGuide(results)}</section>`
 }
 
 function wirePersonalityMethodComparison(){

@@ -42,6 +42,8 @@ const normalizedName=(value)=>String(value??'').normalize('NFD').toLowerCase()
  .replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC').replaceAll('ё','е')
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const titleAliases=[
+ ['Семья шпиона','Spy x Family','Spy Family'],
+ ['Дандадан','Dandadan','Dan Da Dan'],['Игра друзей','Tomodachi Game','The Friend Game'],
  ['Быть героем Икс','Быть героем X','Быть героем Х','To Be Hero X','Tu Bian Yingxiong X'],
  ['Ветролом','Wind Breaker','Ветролом аниме','Ветролом Япония','Бофурин'],
  ['Ветролом · велогонки','Ветролом манхва','Ветролом велосипеды','Ветролом Корея','Wind Breaker manhwa','Wind Breaker webtoon','Wind Breaker cycling','Хаммингбёрд'],
