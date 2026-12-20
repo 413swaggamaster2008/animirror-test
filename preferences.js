@@ -42,6 +42,7 @@ const normalizedName=(value)=>String(value??'').normalize('NFD').toLowerCase()
  .replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC').replaceAll('ё','е')
  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const titleAliases=[
+ ['Быть героем Икс','Быть героем X','Быть героем Х','To Be Hero X','Tu Bian Yingxiong X'],
  ['Ветролом','Wind Breaker','Ветролом аниме','Ветролом Япония','Бофурин'],
  ['Ветролом · велогонки','Ветролом манхва','Ветролом велосипеды','Ветролом Корея','Wind Breaker manhwa','Wind Breaker webtoon','Wind Breaker cycling','Хаммингбёрд'],
  ['Величайший застройщик','The Greatest Estate Developer','Лучший в мире инженер','Величайший девелопер','Величайший в мире инженер'],
@@ -98,6 +99,7 @@ function titleKey(title){
  return aliasesByTitle.get(normalized)||normalized
 }
 const characterAliases=new Map([
+ ['Лин Лин',['Ling Lin','Lin Ling','Линь Лин']],
  ['Юно Гасай',['Гасай Юно','Юно Гасаи','Yuno Gasai']],['Юмэко Дзябами',['Юмэко Джабами','Юмеко Джабами','Yumeko Jabami']],
  ['Тэру Миками',['Теру Миками','Миками Тэру','Teru Mikami']],['Кацухира Агата',['Агата Кацухира','Katsuhira Agata']],
  ['Акаме',['Акамэ','Akame']],['Ято',['Yato','Ябоку','Yaboku']],['Габимару',['Gabimaru']],

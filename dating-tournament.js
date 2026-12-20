@@ -1,7 +1,7 @@
 const datingStorageKey='youknowitsme:dating-tournament:v1'
 const datingPlayers=new Map()
 for(const character of allCharacters){
- if(character.medium==='anime')datingPlayers.set(character.id,character)
+ if(character.medium==='anime'&&!(character.show==='Быть героем Икс'&&character.name==='Аху'))datingPlayers.set(character.id,character)
 }
 function datingRoster(characters,titles){
  const unique=new Map()
